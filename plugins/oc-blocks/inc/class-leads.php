@@ -28,6 +28,12 @@ final class Leads {
 	const HOOK = 'oc_blocks_lead_hook';
 
 	/**
+	 * Option holding the site-wide address for enquiries: used whenever a
+	 * contact block names none, before the site admin's.
+	 */
+	const TO = 'oc_blocks_lead_to';
+
+	/**
 	 * Hook in.
 	 */
 	public function register(): void {
@@ -311,20 +317,17 @@ final class Leads {
 	}
 
 	/**
-	 * Who a block's enquiries go to: the addresses it names, else the admin.
+	 * Who a block's enquiries go to: the addresses the block itself names,
+	 * else the site's enquiries address (Leads → Settings), else the admin.
 	 *
 	 * @param array<string,mixed> $section Contact section.
 	 * @return array<int,string>
 	 */
 	public static function recipients( array $section ): array {
-		$to = array();
+		$to = self::emails( (string) ( $section['to'] ?? '' ) );
 
-		foreach ( explode( ',', (string) ( $section['to'] ?? '' ) ) as $one ) {
-			$one = sanitize_email( trim( $one ) );
-
-			if ( '' !== $one && is_email( $one ) ) {
-				$to[] = $one;
-			}
+		if ( empty( $to ) ) {
+			$to = self::emails( (string) get_option( self::TO, '' ) );
 		}
 
 		if ( empty( $to ) ) {
@@ -332,6 +335,26 @@ final class Leads {
 		}
 
 		return array_values( array_unique( $to ) );
+	}
+
+	/**
+	 * The valid addresses in a comma-separated list.
+	 *
+	 * @param string $list Addresses, comma separated.
+	 * @return array<int,string>
+	 */
+	private static function emails( string $list ): array {
+		$out = array();
+
+		foreach ( explode( ',', $list ) as $one ) {
+			$one = sanitize_email( trim( $one ) );
+
+			if ( '' !== $one && is_email( $one ) ) {
+				$out[] = $one;
+			}
+		}
+
+		return $out;
 	}
 
 	/**
@@ -703,10 +726,15 @@ final class Leads {
 		if ( isset( $_POST['oc_lead_hook'] ) && check_admin_referer( 'oc_blocks_leads_settings' ) && current_user_can( 'manage_options' ) ) {
 			$url = esc_url_raw( trim( (string) wp_unslash( $_POST['oc_lead_hook'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- esc_url_raw() sanitizes.
 			update_option( self::HOOK, $url, false );
+
+			$raw = sanitize_text_field( wp_unslash( (string) ( $_POST['oc_lead_to'] ?? '' ) ) );
+			update_option( self::TO, implode( ', ', self::emails( $raw ) ), false );
+
 			echo '<div class="notice notice-success"><p>' . esc_html__( 'Saved.', 'oc-blocks' ) . '</p></div>';
 		}
 
 		$hook   = (string) get_option( self::HOOK, '' );
+		$to     = (string) get_option( self::TO, '' );
 		$export = wp_nonce_url( admin_url( 'admin-post.php?action=oc_blocks_leads_csv' ), 'oc_blocks_leads_csv' );
 		?>
 		<div class="wrap">
@@ -715,10 +743,17 @@ final class Leads {
 				<?php wp_nonce_field( 'oc_blocks_leads_settings' ); ?>
 				<table class="form-table">
 					<tr>
+						<th scope="row"><label for="oc_lead_to"><?php esc_html_e( 'Send enquiries to', 'oc-blocks' ); ?></label></th>
+						<td>
+							<input type="text" class="regular-text ltr" id="oc_lead_to" name="oc_lead_to" value="<?php echo esc_attr( $to ); ?>" placeholder="<?php echo esc_attr( (string) get_option( 'admin_email' ) ); ?>">
+							<p class="description"><?php esc_html_e( 'The address the contact forms\' enquiries are emailed to; several are separated by commas. A contact block that names its own address keeps it. Empty = the site admin\'s address (shown greyed).', 'oc-blocks' ); ?></p>
+						</td>
+					</tr>
+					<tr>
 						<th scope="row"><label for="oc_lead_hook"><?php esc_html_e( 'CRM webhook', 'oc-blocks' ); ?></label></th>
 						<td>
 							<input type="url" class="regular-text ltr" id="oc_lead_hook" name="oc_lead_hook" value="<?php echo esc_attr( $hook ); ?>" placeholder="https://">
-							<p class="description"><?php esc_html_e( 'Every enquiry is emailed to the addresses the contact block names (the site admin otherwise) and kept here. Every new lead is also POSTed there as JSON — name, phone, email, message, page. Works with any CRM that accepts webhooks, and with Make / Zapier in between.', 'oc-blocks' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Every new lead is also POSTed there as JSON — name, phone, email, message, page. Works with any CRM that accepts webhooks, and with Make / Zapier in between.', 'oc-blocks' ); ?></p>
 						</td>
 					</tr>
 				</table>

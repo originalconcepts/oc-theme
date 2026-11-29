@@ -2130,3 +2130,12 @@ msgstr "פינות — טלפון"
 
 msgid "Please confirm the privacy policy to sign up."
 msgstr "יש לאשר את מדיניות הפרטיות כדי להירשם."
+
+msgid "Send enquiries to"
+msgstr "מייל לקבלת פניות"
+
+msgid "The address the contact forms' enquiries are emailed to; several are separated by commas. A contact block that names its own address keeps it. Empty = the site admin's address (shown greyed)."
+msgstr "הכתובת שאליה נשלחות הפניות מטופסי צור קשר; כמה כתובות מפרידים בפסיקים. בלוק צור קשר שהוגדרה בו כתובת משלו ממשיך לשלוח אליה. ריק = מייל מנהל האתר (מוצג באפור)."
+
+msgid "Every new lead is also POSTed there as JSON — name, phone, email, message, page. Works with any CRM that accepts webhooks, and with Make / Zapier in between."
+msgstr "כל ליד חדש נשלח גם לכתובת הזו כ-JSON — שם, טלפון, מייל, הודעה, עמוד. עובד עם כל CRM שמקבל webhook, ועם Make / Zapier באמצע."
