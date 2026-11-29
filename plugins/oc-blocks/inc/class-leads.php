@@ -340,13 +340,13 @@ final class Leads {
 	/**
 	 * The valid addresses in a comma-separated list.
 	 *
-	 * @param string $list Addresses, comma separated.
+	 * @param string $csv Addresses, comma separated.
 	 * @return array<int,string>
 	 */
-	private static function emails( string $list ): array {
+	private static function emails( string $csv ): array {
 		$out = array();
 
-		foreach ( explode( ',', $list ) as $one ) {
+		foreach ( explode( ',', $csv ) as $one ) {
 			$one = sanitize_email( trim( $one ) );
 
 			if ( '' !== $one && is_email( $one ) ) {
