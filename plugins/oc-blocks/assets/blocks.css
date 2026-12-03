@@ -3613,3 +3613,240 @@ html.oc-look-lock body { overflow: hidden; }
 .ocb-news { flex-wrap: wrap; }
 .ocb-news .oc-guard-ts { flex: 1 0 100%; order: 1; }
 .ocb-news__thanks { order: 2; }
+
+/* @chunk tips */
+
+/* ---------- tips bar ----------
+ * One tip showing; the rest stand in the same grid cell, unseen, so the
+ * card keeps the height of its tallest tip and nothing below it jumps as
+ * the tips turn. Self-contained: atop a Deliz listing it comes without the
+ * rest of this stylesheet. */
+.ocb-tips {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	box-sizing: border-box;
+	max-inline-size: var(--oc-content-width, 1280px);
+	margin-inline: auto;
+	padding: 16px 18px;
+	border: 1.5px solid var(--ocb-tips-line, #a5d4ad);
+	border-radius: 16px;
+	background: var(--ocb-tips-bg, #f0f8f1);
+	color: var(--ocb-tips-ink, #2d3b30);
+}
+
+.ocb-tips__tag {
+	position: absolute;
+	inset-block-start: -11px;
+	inset-inline-end: 16px;
+	padding: 1px 10px;
+	border-radius: 999px;
+	background: var(--ocb-tips-acc, #2f7d4f);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.7;
+}
+
+.ocb-tips__stage {
+	display: grid;
+	flex: 1;
+	min-inline-size: 0;
+	touch-action: pan-y;
+}
+
+.ocb-tips__item {
+	display: flex;
+	grid-area: 1 / 1;
+	align-items: center;
+	gap: 14px;
+}
+
+.ocb-tips__item[hidden] {
+	display: flex;
+	visibility: hidden;
+}
+
+.ocb-tips__item:not([hidden]) {
+	animation: ocb-tips-in .35s ease;
+}
+
+@keyframes ocb-tips-in {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+}
+
+.ocb-tips__icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 48px;
+	block-size: 48px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+	font-size: 24px;
+	line-height: 1;
+}
+
+.ocb-tips__body {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.ocb-tips__title {
+	margin: 0 0 2px;
+	color: var(--ocb-tips-acc, #2f7d4f);
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.ocb-tips__text {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.ocb-tips__cta {
+	display: inline-block;
+	margin-block-start: 4px;
+	color: var(--ocb-tips-acc, #2f7d4f);
+	font-size: 14px;
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.ocb-tips__nav {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+}
+
+.ocb-tips__arr,
+.ocb-tips__pp {
+	display: grid;
+	place-items: center;
+	inline-size: 28px;
+	block-size: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--ocb-tips-acc, #2f7d4f) 10%, transparent);
+	color: var(--ocb-tips-acc, #2f7d4f);
+	cursor: pointer;
+}
+
+.ocb-tips__arr:hover,
+.ocb-tips__pp:hover {
+	background: color-mix(in srgb, var(--ocb-tips-acc, #2f7d4f) 20%, transparent);
+}
+
+.ocb-tips__pp {
+	margin-inline-start: 6px;
+}
+
+.ocb-tips__pp[hidden] {
+	display: none;
+}
+
+/* One chevron drawn pointing back; the way forward is it turned round,
+ * and a right-to-left page turns both. */
+.ocb-tips__arr--next svg,
+.ocb-tips:dir(rtl) .ocb-tips__arr svg {
+	transform: scaleX(-1);
+}
+
+.ocb-tips:dir(rtl) .ocb-tips__arr--next svg {
+	transform: none;
+}
+
+.ocb-tips__dots {
+	display: flex;
+}
+
+.ocb-tips__dot {
+	display: grid;
+	place-items: center;
+	inline-size: 22px;
+	block-size: 22px;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+.ocb-tips__dot::before {
+	content: "";
+	inline-size: 7px;
+	block-size: 7px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--ocb-tips-acc, #2f7d4f) 30%, transparent);
+	transition: inline-size .25s ease;
+}
+
+.ocb-tips__dot[aria-current="true"]::before {
+	inline-size: 18px;
+	background: var(--ocb-tips-acc, #2f7d4f);
+}
+
+.ocb-tips__pl,
+.ocb-tips__pp[aria-pressed="true"] .ocb-tips__ps {
+	display: none;
+}
+
+.ocb-tips__pp[aria-pressed="true"] .ocb-tips__pl {
+	display: inline;
+}
+
+.ocb-tips button:focus-visible,
+.ocb-tips__cta:focus-visible {
+	outline: 2px solid var(--ocb-tips-acc, #2f7d4f);
+	outline-offset: 2px;
+}
+
+/* Atop a Deliz listing, under the category's title. */
+.ed-slot > .ocb-tips {
+	margin-block: 6px 16px;
+}
+
+@media (min-width: 783px) {
+	.ocb-tips {
+		flex-direction: row;
+		align-items: center;
+		gap: 16px;
+	}
+}
+
+/* A phone turns the tips with a finger: no arrows. */
+@media (max-width: 782px) {
+	.ocb-tips {
+		padding: 14px;
+	}
+
+	.ocb-tips__arr {
+		display: none;
+	}
+
+	.ocb-tips__icon {
+		inline-size: 40px;
+		block-size: 40px;
+		font-size: 20px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ocb-tips__item:not([hidden]) {
+		animation: none;
+	}
+
+	.ocb-tips__dot::before {
+		transition: none;
+	}
+}

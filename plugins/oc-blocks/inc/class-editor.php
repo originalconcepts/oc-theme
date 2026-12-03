@@ -179,6 +179,15 @@ final class Editor {
 				'i18n'     => array(
 					'save'         => __( 'Save', 'oc-blocks' ),
 					'saved'        => __( 'Saved', 'oc-blocks' ),
+					'days'         => array(
+						__( 'Sun', 'oc-blocks' ),
+						__( 'Mon', 'oc-blocks' ),
+						__( 'Tue', 'oc-blocks' ),
+						__( 'Wed', 'oc-blocks' ),
+						__( 'Thu', 'oc-blocks' ),
+						__( 'Fri', 'oc-blocks' ),
+						__( 'Sat', 'oc-blocks' ),
+					),
 					'saving'       => __( 'Saving…', 'oc-blocks' ),
 					'failed'       => __( 'Could not save', 'oc-blocks' ),
 					'add'          => __( 'Add a section', 'oc-blocks' ),
@@ -460,6 +469,8 @@ final class Editor {
 
 		update_option( 'oc_blocks_ver', (int) get_option( 'oc_blocks_ver', 0 ) + 1, false );
 
+		$note = self::global_tips( $page_id, $list );
+
 		// Only the page's meta changed, which no page cache hears of: a
 		// visitor would go on being handed the page as it was (on this
 		// host, for a week).
@@ -474,7 +485,58 @@ final class Editor {
 		 */
 		do_action( 'oc_blocks_saved', $page_id, $list );
 
-		wp_send_json_success( array( 'sections' => $list ) );
+		wp_send_json_success(
+			array(
+				'sections' => $list,
+				'note'     => $note,
+			)
+		);
+	}
+
+	/**
+	 * The one tips bar shown atop every category (Deliz): the page and the
+	 * section it is, kept in an option the listings read. A bar switched on
+	 * here takes the place of any other; switched off, or gone from the page
+	 * that held it, the place is empty again.
+	 *
+	 * @param int                              $page_id The page saved.
+	 * @param array<int,array<string,mixed>>   $list    Its sections, cleaned.
+	 * @return string What the editor says about it, if anything.
+	 */
+	private static function global_tips( int $page_id, array $list ): string {
+		$was = get_option( Host::GLOBAL_TIPS );
+		$was = is_array( $was ) ? $was : array();
+		$now = array();
+
+		foreach ( $list as $section ) {
+			if ( 'tips' === (string) ( $section['type'] ?? '' ) && ! empty( $section['global'] ) && ! empty( $section['on'] ) ) {
+				$now = array(
+					'page_id' => $page_id,
+					'uid'     => (string) ( $section[ Registry::UID ] ?? '' ),
+				);
+				break;
+			}
+		}
+
+		$held_here = $page_id === (int) ( $was['page_id'] ?? 0 );
+		$note      = '';
+
+		if ( ! empty( $now ) ) {
+			update_option( Host::GLOBAL_TIPS, $now, false );
+
+			if ( ! empty( $was['page_id'] ) && $now !== $was ) {
+				$note = __( 'Saved — this tips bar now shows atop the categories in place of the one before.', 'oc-blocks' );
+			}
+		} elseif ( $held_here ) {
+			delete_option( Host::GLOBAL_TIPS );
+		}
+
+		// The listings carry the bar in their cached pages.
+		if ( ! empty( $now ) || $held_here ) {
+			Host::forget_listings();
+		}
+
+		return $note;
 	}
 
 	/**

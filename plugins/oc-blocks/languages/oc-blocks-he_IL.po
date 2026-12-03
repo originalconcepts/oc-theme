@@ -2139,3 +2139,124 @@ msgstr "הכתובת שאליה נשלחות הפניות מטופסי צור ק
 
 msgid "Every new lead is also POSTed there as JSON — name, phone, email, message, page. Works with any CRM that accepts webhooks, and with Make / Zapier in between."
 msgstr "כל ליד חדש נשלח גם לכתובת הזו כ-JSON — שם, טלפון, מייל, הודעה, עמוד. עובד עם כל CRM שמקבל webhook, ועם Make / Zapier באמצע."
+
+msgid "Tips bar"
+msgstr "פס טיפים"
+
+msgid "One tip at a time, turning by itself — an icon, a title, a line and a link."
+msgstr "טיפ אחד בכל פעם, מתחלף לבד — עם אייקון, כותרת, טקסט וקישור."
+
+msgid "Small tag in the corner (optional)"
+msgstr "תגית קטנה בפינה (רשות)"
+
+msgid "The tips"
+msgstr "הטיפים"
+
+msgid "Tip"
+msgstr "טיפ"
+
+msgid "Add a tip"
+msgstr "הוספת טיפ"
+
+msgid "Icon (one emoji)"
+msgstr "אייקון (אימוג'י אחד)"
+
+msgid "Title"
+msgstr "כותרת"
+
+msgid "Text"
+msgstr "טקסט"
+
+msgid "Link words (optional)"
+msgstr "טקסט הקישור (רשות)"
+
+msgid "Link"
+msgstr "קישור"
+
+msgid "Days (optional)"
+msgstr "ימים (רשות)"
+
+msgid "None chosen: every day. On a chosen day this tip comes first."
+msgstr "בלי בחירה: כל יום. ביום שנבחר, הטיפ הזה מוצג ראשון."
+
+msgid "Shown from (optional)"
+msgstr "מוצג מתאריך (רשות)"
+
+msgid "Shown until (optional)"
+msgstr "מוצג עד תאריך (רשות)"
+
+msgid "Turns every"
+msgstr "מתחלף כל"
+
+msgid "5 seconds"
+msgstr "5 שניות"
+
+msgid "7 seconds"
+msgstr "7 שניות"
+
+msgid "10 seconds"
+msgstr "10 שניות"
+
+msgid "On the next page"
+msgstr "בעמוד הבא"
+
+msgid "Carry on from the next tip"
+msgstr "ממשיך מהטיפ הבא"
+
+msgid "Always from the first"
+msgstr "תמיד מהראשון"
+
+msgid "Card background"
+msgstr "רקע הכרטיס"
+
+msgid "Card border"
+msgstr "מסגרת הכרטיס"
+
+msgid "Title and link"
+msgstr "כותרת וקישור"
+
+msgid "Also show atop every category page"
+msgstr "הצג גם בראש כל עמודי הקטגוריות"
+
+msgid "One tips bar is shown site-wide: switching this on here replaces any other."
+msgstr "באתר מוצג פס טיפים אחד בלבד: הפעלה כאן מחליפה כל פס אחר."
+
+msgid "Saved — this tips bar now shows atop the categories in place of the one before."
+msgstr "נשמר — פס הטיפים הזה מוצג עכשיו בראש הקטגוריות במקום הקודם."
+
+#. translators: %d: the tip's number in the bar.
+msgid "Tip %d"
+msgstr "טיפ %d"
+
+msgid "Previous tip"
+msgstr "הטיפ הקודם"
+
+msgid "Next tip"
+msgstr "הטיפ הבא"
+
+msgid "Stop the tips"
+msgstr "עצירת הטיפים"
+
+msgid "Play the tips"
+msgstr "הפעלת הטיפים"
+
+msgid "Sun"
+msgstr "א׳"
+
+msgid "Mon"
+msgstr "ב׳"
+
+msgid "Tue"
+msgstr "ג׳"
+
+msgid "Wed"
+msgstr "ד׳"
+
+msgid "Thu"
+msgstr "ה׳"
+
+msgid "Fri"
+msgstr "ו׳"
+
+msgid "Sat"
+msgstr "ש׳"

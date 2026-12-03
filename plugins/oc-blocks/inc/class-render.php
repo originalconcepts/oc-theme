@@ -526,6 +526,8 @@ final class Render {
 				return self::reviews( $s );
 			case 'faq':
 				return self::faq( $s );
+			case 'tips':
+				return self::tips( $s );
 			case 'logos':
 				return self::logos( $s );
 			case 'news':
@@ -2538,6 +2540,160 @@ final class Render {
 	}
 
 	/**
+	 * The tips bar: one tip showing, the rest in the markup behind it, turned
+	 * by the script. Every tip is printed — the page is cached for a day and
+	 * served on days it was not drawn on — so the server only leaves out what
+	 * is over for good and puts today's tips first; the script, reading the
+	 * shop's own clock, settles the dates and the day again on the visitor's
+	 * side.
+	 *
+	 * @param array<string,mixed> $s Section.
+	 */
+	public static function tips( array $s ): string {
+		$today = wp_date( 'Y-m-d' );
+		$day   = (int) wp_date( 'w' );
+		$first = array();
+		$rest  = array();
+
+		foreach ( (array) ( $s['items'] ?? array() ) as $row ) {
+			$title = trim( (string) ( $row['title'] ?? '' ) );
+			$text  = trim( (string) ( $row['text'] ?? '' ) );
+			$to    = (string) ( $row['to'] ?? '' );
+
+			if ( ( '' === $title && '' === $text ) || ( '' !== $to && $to < $today ) ) {
+				continue;
+			}
+
+			$days = array_map( 'intval', (array) ( $row['days'] ?? array() ) );
+
+			if ( in_array( $day, $days, true ) ) {
+				$first[] = $row;
+			} else {
+				$rest[] = $row;
+			}
+		}
+
+		$rows = array_merge( $first, $rest );
+
+		if ( empty( $rows ) ) {
+			return '';
+		}
+
+		$home  = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		$items = '';
+		$dots  = '';
+
+		foreach ( $rows as $at => $row ) {
+			$icon  = trim( (string) ( $row['icon'] ?? '' ) );
+			$title = trim( (string) ( $row['title'] ?? '' ) );
+			$text  = trim( (string) ( $row['text'] ?? '' ) );
+			$cta   = trim( (string) ( $row['cta'] ?? '' ) );
+			$url   = trim( (string) ( $row['url'] ?? '' ) );
+			$link  = '';
+
+			if ( '' !== $cta && '' !== $url ) {
+				// Another site — WhatsApp included — opens beside the shop.
+				$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+				$away = '' !== $host && strtolower( $host ) !== strtolower( $home );
+				$link = '<a class="ocb-tips__cta" href="' . esc_url( $url ) . '"' . ( $away ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( $cta ) . '</a>';
+			}
+
+			$items .= '<div class="ocb-tips__item"'
+				. ' data-id="' . esc_attr( (string) ( $row[ Registry::UID ] ?? $at ) ) . '"'
+				. ( empty( $row['days'] ) ? '' : ' data-days="' . esc_attr( implode( ',', array_map( 'intval', (array) $row['days'] ) ) ) . '"' )
+				. ( empty( $row['from'] ) ? '' : ' data-from="' . esc_attr( (string) $row['from'] ) . '"' )
+				. ( empty( $row['to'] ) ? '' : ' data-to="' . esc_attr( (string) $row['to'] ) . '"' )
+				. ( 0 === $at ? '' : ' hidden' ) . '>'
+				. ( '' === $icon ? '' : '<span class="ocb-tips__icon" aria-hidden="true">' . esc_html( mb_substr( $icon, 0, 8 ) ) . '</span>' )
+				. '<div class="ocb-tips__body">'
+				. ( '' === $title ? '' : '<p class="ocb-tips__title">' . esc_html( $title ) . '</p>' )
+				. ( '' === $text ? '' : '<p class="ocb-tips__text">' . nl2br( esc_html( $text ) ) . '</p>' )
+				. $link
+				. '</div></div>';
+
+			/* translators: %d: the tip's number in the bar. */
+			$dots .= '<button type="button" class="ocb-tips__dot" aria-label="' . esc_attr( sprintf( __( 'Tip %d', 'oc-blocks' ), $at + 1 ) ) . '"' . ( 0 === $at ? ' aria-current="true"' : '' ) . '></button>';
+		}
+
+		$style = '';
+
+		foreach ( array(
+			'tbg'   => '--ocb-tips-bg',
+			'tline' => '--ocb-tips-line',
+			'tacc'  => '--ocb-tips-acc',
+			'tink'  => '--ocb-tips-ink',
+		) as $key => $var ) {
+			if ( '' !== (string) ( $s[ $key ] ?? '' ) ) {
+				$style .= $var . ':' . $s[ $key ] . ';';
+			}
+		}
+
+		$chev = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+		$tag  = trim( (string) ( $s['tag'] ?? '' ) );
+		$nav  = '';
+
+		if ( count( $rows ) > 1 ) {
+			$nav = '<div class="ocb-tips__nav">'
+				. '<button type="button" class="ocb-tips__arr" data-go="-1" aria-label="' . esc_attr__( 'Previous tip', 'oc-blocks' ) . '">' . $chev . '</button>'
+				/* translators: %d: the tip's number in the bar. */
+				. '<span class="ocb-tips__dots" data-label="' . esc_attr__( 'Tip %d', 'oc-blocks' ) . '">' . $dots . '</span>'
+				. '<button type="button" class="ocb-tips__arr ocb-tips__arr--next" data-go="1" aria-label="' . esc_attr__( 'Next tip', 'oc-blocks' ) . '">' . $chev . '</button>'
+				. '<button type="button" class="ocb-tips__pp" aria-pressed="false" aria-label="' . esc_attr__( 'Stop the tips', 'oc-blocks' ) . '" data-on="' . esc_attr__( 'Stop the tips', 'oc-blocks' ) . '" data-off="' . esc_attr__( 'Play the tips', 'oc-blocks' ) . '">'
+				. '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path class="ocb-tips__ps" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ocb-tips__pl" d="M8 5l11 7-11 7z"/></svg>'
+				. '</button>'
+				. '</div>';
+		}
+
+		return '<div class="ocb-tips" data-ocb-tips'
+			. ' data-every="' . esc_attr( (string) absint( $s['every'] ?? 7 ) ) . '"'
+			. ' data-start="' . esc_attr( 'first' === (string) ( $s['start'] ?? '' ) ? 'first' : 'next' ) . '"'
+			. ' data-key="' . esc_attr( (string) ( $s[ Registry::UID ] ?? '' ) ) . '"'
+			. ' data-tz="' . esc_attr( wp_timezone_string() ) . '"'
+			. ( '' === $style ? '' : ' style="' . esc_attr( $style ) . '"' ) . '>'
+			. ( '' === $tag ? '' : '<span class="ocb-tips__tag">' . esc_html( $tag ) . '</span>' )
+			. '<div class="ocb-tips__stage" aria-live="polite">' . $items . '</div>'
+			. $nav
+			. '</div>';
+	}
+
+	/**
+	 * The tips bar standing outside a composed page (atop Deliz's category
+	 * listings): its own rules and script come inline with it, so the bar
+	 * asks for no file of its own and no page without it pays anything.
+	 *
+	 * @param array<string,mixed> $s Section.
+	 */
+	public static function tips_alone( array $s ): string {
+		$html = self::tips( $s );
+
+		if ( '' === $html ) {
+			return '';
+		}
+
+		static $once = false;
+
+		if ( ! $once ) {
+			$once = true;
+			$file = OC_BLOCKS_DIR . 'assets/blocks.tips.min.css';
+			$css  = file_exists( $file ) ? (string) file_get_contents( $file ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			$html = ( '' === $css ? '' : '<style id="ocb-tips-css">' . $css . '</style>' ) . $html;
+
+			wp_register_script( 'oc-blocks-tips', false, array(), OC_BLOCKS_VERSION, array( 'in_footer' => true ) );
+			wp_enqueue_script( 'oc-blocks-tips' );
+			wp_add_inline_script( 'oc-blocks-tips', self::tips_js() );
+		}
+
+		return $html;
+	}
+
+	/**
+	 * The tips bar's script, read once.
+	 */
+	private static function tips_js(): string {
+		return (string) file_get_contents( OC_BLOCKS_DIR . oc_blocks_asset( 'assets/tips.js' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	}
+
+	/**
 	 * A row of press and partner logos — standing, or drifting like a marquee.
 	 *
 	 * @param array<string,mixed> $s Section.
@@ -3158,6 +3314,7 @@ final class Render {
 		'media'    => array( 'ed' ),
 		'scrolly'  => array( 'sc' ),
 		'faq'      => array( 'info' ),
+		'tips'     => array( 'tips' ),
 		'logos'    => array( 'info' ),
 		'news'     => array( 'info', 'forms' ),
 		'branches' => array( 'branches' ),
@@ -3165,7 +3322,7 @@ final class Render {
 		'icons'    => array( 'icons' ),
 	);
 
-	private const ALL_CHUNKS = array( 'look', 'ed', 'sc', 'info', 'branches', 'contact', 'forms', 'icons' );
+	private const ALL_CHUNKS = array( 'look', 'ed', 'sc', 'info', 'branches', 'contact', 'forms', 'icons', 'tips' );
 
 	/**
 	 * The chunks a composed page's sections ask for.
@@ -3287,6 +3444,12 @@ final class Render {
 				'in_footer' => true,
 			)
 		);
+		// The tips bar's few lines ride in with the blocks' script, not as a
+		// file of their own.
+		if ( in_array( 'tips', $chunks, true ) ) {
+			wp_add_inline_script( 'oc-blocks', self::tips_js() );
+		}
+
 		wp_localize_script(
 			'oc-blocks',
 			'OCB',

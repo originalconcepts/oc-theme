@@ -1835,6 +1835,13 @@ final class Registry {
 				),
 			),
 
+			'tips'       => array(
+				'label'  => __( 'Tips bar', 'oc-blocks' ),
+				'blurb'  => __( 'One tip at a time, turning by itself — an icon, a title, a line and a link.', 'oc-blocks' ),
+				'icon'   => '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3" opacity=".3"/><circle cx="7" cy="12" r="2.4" opacity=".8"/><path d="M11.5 10.5h7M11.5 13.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".75"/></svg>',
+				'fields' => self::tips_fields(),
+			),
+
 			'logos'      => array(
 				'label'  => __( 'As featured in', 'oc-blocks' ),
 				'blurb'  => __( 'A quiet row of press and partner logos.', 'oc-blocks' ),
@@ -2284,6 +2291,129 @@ final class Registry {
 	}
 
 	/**
+	 * The tips bar's fields. The switch that also shows the bar atop every
+	 * category is offered only where Deliz draws the shop: no other theme
+	 * has the place for it.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function tips_fields(): array {
+		$fields = array(
+			'tag'   => array(
+				'type'  => 'text',
+				'label' => __( 'Small tag in the corner (optional)', 'oc-blocks' ),
+			),
+			'items' => array(
+				'type'  => 'slides',
+				'label' => __( 'The tips', 'oc-blocks' ),
+				'row'   => __( 'Tip', 'oc-blocks' ),
+				'add'   => __( 'Add a tip', 'oc-blocks' ),
+				'max'   => 24,
+				'def'   => array(),
+				'sub'   => array(
+					'icon'  => array(
+						'type'  => 'text',
+						'label' => __( 'Icon (one emoji)', 'oc-blocks' ),
+						'half'  => true,
+					),
+					'title' => array(
+						'type'  => 'text',
+						'label' => __( 'Title', 'oc-blocks' ),
+						'half'  => true,
+					),
+					'text'  => array(
+						'type'  => 'textarea',
+						'label' => __( 'Text', 'oc-blocks' ),
+					),
+					'cta'   => array(
+						'type'  => 'text',
+						'label' => __( 'Link words (optional)', 'oc-blocks' ),
+						'half'  => true,
+					),
+					'url'   => array(
+						'type'  => 'url',
+						'label' => __( 'Link', 'oc-blocks' ),
+						'half'  => true,
+					),
+					'days'  => array(
+						'type'  => 'days',
+						'label' => __( 'Days (optional)', 'oc-blocks' ),
+						'hint'  => __( 'None chosen: every day. On a chosen day this tip comes first.', 'oc-blocks' ),
+						'def'   => array(),
+					),
+					'from'  => array(
+						'type'  => 'date',
+						'label' => __( 'Shown from (optional)', 'oc-blocks' ),
+						'half'  => true,
+					),
+					'to'    => array(
+						'type'  => 'date',
+						'label' => __( 'Shown until (optional)', 'oc-blocks' ),
+						'half'  => true,
+					),
+				),
+			),
+			'every' => array(
+				'type'    => 'seg',
+				'label'   => __( 'Turns every', 'oc-blocks' ),
+				'choices' => array(
+					'5'  => __( '5 seconds', 'oc-blocks' ),
+					'7'  => __( '7 seconds', 'oc-blocks' ),
+					'10' => __( '10 seconds', 'oc-blocks' ),
+				),
+				'def'     => '7',
+				'group'   => 'design',
+			),
+			'start' => array(
+				'type'    => 'seg',
+				'label'   => __( 'On the next page', 'oc-blocks' ),
+				'choices' => array(
+					'next'  => __( 'Carry on from the next tip', 'oc-blocks' ),
+					'first' => __( 'Always from the first', 'oc-blocks' ),
+				),
+				'def'     => 'next',
+				'group'   => 'design',
+			),
+			'tbg'   => array(
+				'type'  => 'color',
+				'label' => __( 'Card background', 'oc-blocks' ),
+				'half'  => true,
+				'group' => 'design',
+			),
+			'tline' => array(
+				'type'  => 'color',
+				'label' => __( 'Card border', 'oc-blocks' ),
+				'half'  => true,
+				'group' => 'design',
+			),
+			'tacc'  => array(
+				'type'  => 'color',
+				'label' => __( 'Title and link', 'oc-blocks' ),
+				'half'  => true,
+				'group' => 'design',
+			),
+			'tink'  => array(
+				'type'  => 'color',
+				'label' => __( 'Text', 'oc-blocks' ),
+				'half'  => true,
+				'group' => 'design',
+			),
+		);
+
+		if ( Host::is_deliz() ) {
+			$fields['global'] = array(
+				'type'  => 'toggle',
+				'label' => __( 'Also show atop every category page', 'oc-blocks' ),
+				'hint'  => __( 'One tips bar is shown site-wide: switching this on here replaces any other.', 'oc-blocks' ),
+				'def'   => 0,
+				'group' => 'design',
+			);
+		}
+
+		return $fields;
+	}
+
+	/**
 	 * Bring a stored or posted structure back to something the renderer can
 	 * trust: known types, known values, and nothing else — plus a uid on
 	 * every section and repeater row, kept when it arrives, minted when not.
@@ -2459,12 +2589,31 @@ final class Registry {
 
 					$rows[] = $clean;
 
-					if ( count( $rows ) >= 12 ) {
+					if ( count( $rows ) >= (int) ( $field['max'] ?? 12 ) ) {
 						break;
 					}
 				}
 
 				return $rows;
+
+			case 'days':
+				$days = array();
+
+				foreach ( (array) ( is_array( $value ) ? $value : array() ) as $day ) {
+					if ( is_numeric( $day ) && (int) $day >= 0 && (int) $day <= 6 ) {
+						$days[] = (int) $day;
+					}
+				}
+
+				$days = array_values( array_unique( $days ) );
+				sort( $days );
+
+				return $days;
+
+			case 'date':
+				$date = trim( (string) ( is_scalar( $value ) ? $value : '' ) );
+
+				return 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) && checkdate( (int) substr( $date, 5, 2 ), (int) substr( $date, 8, 2 ), (int) substr( $date, 0, 4 ) ) ? $date : '';
 
 			case 'textarea':
 				return sanitize_textarea_field( (string) ( is_scalar( $value ) ? $value : '' ) );

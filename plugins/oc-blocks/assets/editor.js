@@ -109,6 +109,7 @@
 			case 'posts':
 			case 'cats':
 			case 'brands':
+			case 'days':
 				return [];
 			case 'category':
 			case 'product':
@@ -318,7 +319,7 @@
 
 				state.sections = r.data.sections;
 				state.dirty = false;
-				setStatus( T.saved, 'ok' );
+				setStatus( r.data.note || T.saved, 'ok' );
 				paintRail();
 				paintSettings();
 			} )
@@ -544,6 +545,10 @@
 				return urlField( section, key, field );
 			case 'product':
 				return productField( section, key, field );
+			case 'days':
+				return daysField( section, key, field );
+			case 'date':
+				return dateField( section, key, field );
 			default:
 				return textField( section, key, field );
 		}
@@ -576,6 +581,50 @@
 			type: 'text',
 			value: section[ key ] || '',
 			oninput: function () {
+				section[ key ] = input.value;
+				touch();
+			}
+		} );
+
+		return labelWrap( field, [ input ] );
+	}
+
+	// The days of the week, any number of them: none chosen means every day.
+	function daysField( section, key, field ) {
+		var wrap = el( 'div', { 'class': 'ocbe-seg ocbe-seg--days' } );
+
+		( T.days || [] ).forEach( function ( name, day ) {
+			var on = ( section[ key ] || [] ).indexOf( day ) > -1;
+
+			wrap.appendChild( el( 'button', {
+				type: 'button',
+				'class': 'ocbe-seg__b' + ( on ? ' is-on' : '' ),
+				'aria-pressed': on ? 'true' : 'false',
+				text: name,
+				onclick: function () {
+					var list = ( section[ key ] || [] ).filter( function ( d ) {
+						return d !== day;
+					} );
+
+					if ( ! on ) {
+						list.push( day );
+					}
+
+					section[ key ] = list.sort();
+					touch();
+					paintSettings();
+				}
+			} ) );
+		} );
+
+		return labelWrap( field, [ wrap ], true );
+	}
+
+	function dateField( section, key, field ) {
+		var input = el( 'input', {
+			type: 'date',
+			value: section[ key ] || '',
+			onchange: function () {
 				section[ key ] = input.value;
 				touch();
 			}
@@ -1468,7 +1517,7 @@
 	// failing that the label of the choice it made (a form field says
 	// "Phone" even before it is given a label of its own).
 	function rowName( slide, field ) {
-		var own = slide.heading || slide.q || slide.name || slide.label;
+		var own = slide.heading || slide.q || slide.title || slide.name || slide.label;
 
 		if ( own ) {
 			return String( own );

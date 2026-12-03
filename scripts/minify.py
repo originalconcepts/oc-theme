@@ -27,6 +27,7 @@ for src, minifier in (
     (root / "css" / "a11y-widget.css", rcssmin.cssmin),
     (root / "js" / "a11y-widget.js", rjsmin.jsmin),
     (blocks / "blocks.js", rjsmin.jsmin),
+    (blocks / "tips.js", rjsmin.jsmin),
     (blocks / "blocks.css", rcssmin.cssmin),
     (blocks / "editor.js", rjsmin.jsmin),
     (blocks / "editor.css", rcssmin.cssmin),

@@ -416,6 +416,7 @@ html[dir="ltr"] .ocbe-frame { transform-origin: top left; }
 .ocbe-f input[type="text"],
 .ocbe-f input[type="url"],
 .ocbe-f input[type="number"],
+.ocbe-f input[type="date"],
 .ocbe-f textarea,
 .ocbe-f select {
 	inline-size: 100%;
@@ -454,6 +455,8 @@ html[dir="ltr"] .ocbe-frame { transform-origin: top left; }
 	cursor: pointer;
 	white-space: nowrap;
 }
+
+.ocbe-seg--days .ocbe-seg__b { padding-inline: 2px; }
 
 .ocbe-seg__b.is-on { background: #fff; color: #111; font-weight: 600; box-shadow: 0 1px 4px rgb(0 0 0 / 10%); }
 
