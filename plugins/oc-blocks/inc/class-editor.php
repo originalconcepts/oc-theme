@@ -499,16 +499,16 @@ final class Editor {
 	 * here takes the place of any other; switched off, or gone from the page
 	 * that held it, the place is empty again.
 	 *
-	 * @param int                              $page_id The page saved.
-	 * @param array<int,array<string,mixed>>   $list    Its sections, cleaned.
+	 * @param int                            $page_id  The page saved.
+	 * @param array<int,array<string,mixed>> $sections Its sections, cleaned.
 	 * @return string What the editor says about it, if anything.
 	 */
-	private static function global_tips( int $page_id, array $list ): string {
+	private static function global_tips( int $page_id, array $sections ): string {
 		$was = get_option( Host::GLOBAL_TIPS );
 		$was = is_array( $was ) ? $was : array();
 		$now = array();
 
-		foreach ( $list as $section ) {
+		foreach ( $sections as $section ) {
 			if ( 'tips' === (string) ( $section['type'] ?? '' ) && ! empty( $section['global'] ) && ! empty( $section['on'] ) ) {
 				$now = array(
 					'page_id' => $page_id,
