@@ -219,7 +219,7 @@ final class Product_Pictures {
 
 		// The shop's own "picture coming" placeholder is not a picture.
 		unset( $real[ absint( get_option( 'woocommerce_placeholder_image', 0 ) ) ] );
-		$any  = static function ( array $ids ) use ( $real ): bool {
+		$any = static function ( array $ids ) use ( $real ): bool {
 			foreach ( $ids as $one ) {
 				if ( isset( $real[ $one ] ) ) {
 					return true;
