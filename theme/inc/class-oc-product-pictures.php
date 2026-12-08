@@ -28,7 +28,7 @@ defined( 'ABSPATH' ) || exit;
 final class Product_Pictures {
 
 	const VAR   = 'oc_pics';
-	const CACHE = 'oc_pics_scan';
+	const CACHE = 'oc_pics_scan2';
 
 	/**
 	 * Hook in.
@@ -124,8 +124,8 @@ final class Product_Pictures {
 
 	/**
 	 * Which products lack pictures: none = nothing to show at all,
-	 * vars = a variation with neither its own image nor a colour gallery,
-	 * any = either.
+	 * vars = the product has a picture but a variation has neither its own
+	 * image nor a colour gallery, any = either.
 	 *
 	 * @return array{none:int[],vars:int[],any:int[]}
 	 */
@@ -216,6 +216,9 @@ final class Product_Pictures {
 		}
 
 		$real = self::attachments( array_values( array_unique( $wanted ) ) );
+
+		// The shop's own "picture coming" placeholder is not a picture.
+		unset( $real[ absint( get_option( 'woocommerce_placeholder_image', 0 ) ) ] );
 		$any  = static function ( array $ids ) use ( $real ): bool {
 			foreach ( $ids as $one ) {
 				if ( isset( $real[ $one ] ) ) {
@@ -242,12 +245,14 @@ final class Product_Pictures {
 		}
 
 		$vars = array();
+		$bare = array_flip( $none );
 
 		foreach ( (array) $variations as $row ) {
 			$vid    = (int) $row['ID'];
 			$parent = (int) $row['post_parent'];
 
-			if ( isset( $vthumb[ $vid ] ) && isset( $real[ $vthumb[ $vid ] ] ) ) {
+			// A product with no picture at all is already in "none".
+			if ( isset( $bare[ $parent ] ) || ( isset( $vthumb[ $vid ] ) && isset( $real[ $vthumb[ $vid ] ] ) ) ) {
 				continue;
 			}
 
