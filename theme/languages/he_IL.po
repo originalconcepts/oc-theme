@@ -15995,3 +15995,15 @@ msgstr "החלוניות"
 
 msgid "Top up for free shipping, and offers before payment: cards shown, cards added"
 msgstr "השלמה למשלוח חינם והצעות לפני התשלום: כרטיסים שהוצגו, כרטיסים שנוספו"
+
+msgid "Pictures: all"
+msgstr "תמונות: הכול"
+
+msgid "No picture at all"
+msgstr "בלי תמונה בכלל"
+
+msgid "Variations without a picture"
+msgstr "וריאציות בלי תמונה"
+
+msgid "Missing a picture (either)"
+msgstr "חסרה תמונה (אחד מהשניים)"
