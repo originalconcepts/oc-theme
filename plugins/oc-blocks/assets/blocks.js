@@ -2544,6 +2544,96 @@
 		window.addEventListener( 'resize', measure );
 	}() );
 
+	/* ---------- picture tiles: a tilt toward the pointer, and a ribbon
+	 * a mouse can drag (a finger already can) ---------- */
+	[].forEach.call( document.querySelectorAll( '[data-ocb-tl]' ), function ( grid ) {
+		var fine = window.matchMedia( '(hover: hover) and (pointer: fine)' ).matches;
+		var calm = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+
+		if ( fine && ! calm && grid.classList.contains( 'ocb-tl--h-tilt' ) ) {
+			grid.addEventListener( 'pointermove', function ( e ) {
+				var tile = e.target.closest( '.ocb-tl__item' );
+
+				if ( ! tile ) {
+					return;
+				}
+
+				var box = tile.getBoundingClientRect();
+				var x = ( e.clientX - box.left ) / box.width;
+				var y = ( e.clientY - box.top ) / box.height;
+
+				tile.style.setProperty( '--ry', ( ( x - 0.5 ) * 10 ).toFixed( 2 ) + 'deg' );
+				tile.style.setProperty( '--rx', ( ( 0.5 - y ) * 8 ).toFixed( 2 ) + 'deg' );
+				tile.style.setProperty( '--gx', ( x * 100 ).toFixed( 1 ) + '%' );
+				tile.style.setProperty( '--gy', ( y * 100 ).toFixed( 1 ) + '%' );
+			} );
+
+			grid.addEventListener( 'pointerout', function ( e ) {
+				var tile = e.target.closest( '.ocb-tl__item' );
+
+				if ( tile && ! tile.contains( e.relatedTarget ) ) {
+					tile.style.removeProperty( '--rx' );
+					tile.style.removeProperty( '--ry' );
+				}
+			} );
+		}
+
+		if ( fine && grid.classList.contains( 'ocb-tl--ribbon' ) ) {
+			var down = false;
+			var moved = false;
+			var x0 = 0;
+			var s0 = 0;
+
+			grid.addEventListener( 'pointerdown', function ( e ) {
+				if ( 'mouse' !== e.pointerType || e.button ) {
+					return;
+				}
+
+				down = true;
+				moved = false;
+				x0 = e.clientX;
+				s0 = grid.scrollLeft;
+			} );
+
+			window.addEventListener( 'pointermove', function ( e ) {
+				if ( ! down ) {
+					return;
+				}
+
+				if ( ! moved && Math.abs( e.clientX - x0 ) > 6 ) {
+					moved = true;
+					grid.classList.add( 'is-dragging' );
+				}
+
+				if ( moved ) {
+					grid.scrollLeft = s0 - ( e.clientX - x0 );
+				}
+			} );
+
+			window.addEventListener( 'pointerup', function () {
+				if ( down && moved ) {
+					setTimeout( function () {
+						grid.classList.remove( 'is-dragging' );
+					}, 0 );
+				}
+
+				down = false;
+			} );
+
+			// A drag that ends over a tile is not a click on it.
+			grid.addEventListener( 'click', function ( e ) {
+				if ( moved ) {
+					e.preventDefault();
+					moved = false;
+				}
+			}, true );
+
+			grid.addEventListener( 'dragstart', function ( e ) {
+				e.preventDefault();
+			} );
+		}
+	} );
+
 	/* ---------- every muted loop gets its pause button ---------- */
 
 	window.ocPause.scan( document );

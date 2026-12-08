@@ -1835,6 +1835,20 @@ final class Registry {
 				),
 			),
 
+			'tips'       => array(
+				'label'  => __( 'Tips bar', 'oc-blocks' ),
+				'blurb'  => __( 'One tip at a time, turning by itself — an icon, a title, a line and a link.', 'oc-blocks' ),
+				'icon'   => '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3" opacity=".3"/><circle cx="7" cy="12" r="2.4" opacity=".8"/><path d="M11.5 10.5h7M11.5 13.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".75"/></svg>',
+				'fields' => self::tips_fields(),
+			),
+
+			'tiles'      => array(
+				'label'  => __( 'Picture tiles', 'oc-blocks' ),
+				'blurb'  => __( 'Pictures that lead somewhere — a grid, a bento, an accordion — each with words and a button.', 'oc-blocks' ),
+				'icon'   => '<svg viewBox="0 0 24 24"><rect x="2.5" y="3" width="11" height="18" rx="2" opacity=".55"/><rect x="15" y="3" width="6.5" height="8.2" rx="2" opacity=".35"/><rect x="15" y="12.8" width="6.5" height="8.2" rx="2" opacity=".35"/></svg>',
+				'fields' => self::tiles_fields(),
+			),
+
 			'logos'      => array(
 				'label'  => __( 'As featured in', 'oc-blocks' ),
 				'blurb'  => __( 'A quiet row of press and partner logos.', 'oc-blocks' ),
@@ -2284,6 +2298,387 @@ final class Registry {
 	}
 
 	/**
+	 * The picture tiles' fields: the tiles themselves, how they are laid
+	 * out, how their words sit on them, and what the phone does differently.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function tiles_fields(): array {
+		$over = array( 'cc', 'bs', 'bc', 'ts' );
+
+		return array(
+			'heading' => array(
+				'type'  => 'text',
+				'label' => __( 'Heading', 'oc-blocks' ),
+			),
+			'items'   => array(
+				'type'  => 'slides',
+				'label' => __( 'The tiles', 'oc-blocks' ),
+				'row'   => __( 'Tile', 'oc-blocks' ),
+				'add'   => __( 'Add a tile', 'oc-blocks' ),
+				'def'   => array(),
+				'sub'   => array(
+					'img'    => array(
+						'type'  => 'image',
+						'label' => __( 'Picture', 'oc-blocks' ),
+						'def'   => 0,
+						'half'  => true,
+					),
+					'imgm'   => array(
+						'type'  => 'image',
+						'label' => __( 'Picture — mobile (optional)', 'oc-blocks' ),
+						'def'   => 0,
+						'half'  => true,
+					),
+					'kicker' => array(
+						'type'  => 'text',
+						'label' => __( 'Small line above the title (optional)', 'oc-blocks' ),
+					),
+					'title'  => array(
+						'type'  => 'text',
+						'label' => __( 'Title', 'oc-blocks' ),
+					),
+					'text'   => array(
+						'type'  => 'textarea',
+						'label' => __( 'Description (optional)', 'oc-blocks' ),
+					),
+					'cta'    => array(
+						'type'  => 'text',
+						'label' => __( 'Button words (optional)', 'oc-blocks' ),
+						'half'  => true,
+					),
+					'url'    => array(
+						'type'  => 'url',
+						'label' => __( 'Link', 'oc-blocks' ),
+						'half'  => true,
+					),
+				),
+			),
+			'grid'    => array(
+				'type'    => 'seg',
+				'label'   => __( 'Layout', 'oc-blocks' ),
+				'choices' => array(
+					'regular' => __( 'Regular grid', 'oc-blocks' ),
+					'special' => __( 'Special layout', 'oc-blocks' ),
+				),
+				'def'     => 'regular',
+				'group'   => 'design',
+			),
+			'cols'    => array(
+				'type'    => 'seg',
+				'label'   => __( 'Pictures in a row', 'oc-blocks' ),
+				'choices' => array(
+					'1' => '1',
+					'2' => '2',
+					'3' => '3',
+					'4' => '4',
+					'5' => '5',
+					'6' => '6',
+				),
+				'def'     => '3',
+				'when'    => array( 'grid' => array( 'regular' ) ),
+				'group'   => 'design',
+			),
+			'ratio'   => array(
+				'type'    => 'seg',
+				'label'   => __( 'Picture shape', 'oc-blocks' ),
+				'choices' => array(
+					'sq' => __( 'Square', 'oc-blocks' ),
+					'pt' => __( 'Portrait', 'oc-blocks' ),
+					'tl' => __( 'Tall', 'oc-blocks' ),
+					'ls' => __( 'Landscape', 'oc-blocks' ),
+					'wd' => __( 'Wide', 'oc-blocks' ),
+				),
+				'def'     => 'pt',
+				'when'    => array( 'grid' => array( 'regular' ) ),
+				'group'   => 'design',
+			),
+			'preset'  => array(
+				'type'    => 'select',
+				'label'   => __( 'Which layout', 'oc-blocks' ),
+				'choices' => array(
+					'bento'     => __( 'Bento — one large, the rest around it', 'oc-blocks' ),
+					'split'     => __( 'Zigzag — a large one beside two, sides taking turns', 'oc-blocks' ),
+					'mosaic'    => __( 'Mosaic — wide and narrow in turns', 'oc-blocks' ),
+					'stagger'   => __( 'Staggered — columns that drift as the page scrolls', 'oc-blocks' ),
+					'accordion' => __( 'Accordion — the tile under the pointer opens wide', 'oc-blocks' ),
+					'ribbon'    => __( 'Ribbon — tall tiles in a row that slides', 'oc-blocks' ),
+				),
+				'def'     => 'bento',
+				'when'    => array( 'grid' => array( 'special' ) ),
+				'group'   => 'design',
+			),
+			'pos'     => array(
+				'type'    => 'select',
+				'label'   => __( 'Where the words stand', 'oc-blocks' ),
+				'choices' => array(
+					'cc' => __( 'On the picture — centre', 'oc-blocks' ),
+					'bs' => __( 'On the picture — bottom, reading side', 'oc-blocks' ),
+					'bc' => __( 'On the picture — bottom centre', 'oc-blocks' ),
+					'ts' => __( 'On the picture — top, reading side', 'oc-blocks' ),
+					'us' => __( 'Under the picture — reading side', 'oc-blocks' ),
+					'uc' => __( 'Under the picture — centred', 'oc-blocks' ),
+				),
+				'def'     => 'bs',
+				'group'   => 'design',
+			),
+			'tstyle'  => array(
+				'type'    => 'seg',
+				'label'   => __( 'Words on the picture', 'oc-blocks' ),
+				'choices' => array(
+					'plain' => __( 'Plain', 'oc-blocks' ),
+					'chip'  => __( 'On a background', 'oc-blocks' ),
+					'glass' => __( 'Frosted glass', 'oc-blocks' ),
+					'fade'  => __( 'Fade behind', 'oc-blocks' ),
+					'shade' => __( 'Whole picture dimmed', 'oc-blocks' ),
+				),
+				'def'     => 'fade',
+				'hint'    => __( 'Fade behind: the picture darkens from the words\' edge and stays clear above them.', 'oc-blocks' ),
+				'when'    => array( 'pos' => $over ),
+				'group'   => 'design',
+			),
+			'tsize'   => array(
+				'type'    => 'seg',
+				'label'   => __( 'Title size', 'oc-blocks' ),
+				'choices' => array(
+					's' => __( 'Small', 'oc-blocks' ),
+					'm' => __( 'Normal', 'oc-blocks' ),
+					'l' => __( 'Large', 'oc-blocks' ),
+				),
+				'def'     => 'm',
+				'group'   => 'design',
+			),
+			'tink'    => array(
+				'type'  => 'color',
+				'label' => __( 'Words colour', 'oc-blocks' ),
+				'half'  => true,
+				'group' => 'design',
+			),
+			'tpanel'  => array(
+				'type'  => 'color',
+				'label' => __( 'Background / fade colour', 'oc-blocks' ),
+				'half'  => true,
+				'when'  => array( 'pos' => $over ),
+				'group' => 'design',
+			),
+			'btn'     => array(
+				'type'    => 'select',
+				'label'   => __( 'Button', 'oc-blocks' ),
+				'choices' => array(
+					'theme' => __( 'Theme button (as in the theme settings)', 'oc-blocks' ),
+					'line'  => __( 'Words — a line draws under them on hover', 'oc-blocks' ),
+					'arrow' => __( 'Round arrow — opens into the words on hover', 'oc-blocks' ),
+					'ghost' => __( 'Outline — fills on hover', 'oc-blocks' ),
+					'none'  => __( 'No button — the whole tile is the link', 'oc-blocks' ),
+				),
+				'def'     => 'theme',
+				'group'   => 'design',
+			),
+			'hover'   => array(
+				'type'    => 'select',
+				'label'   => __( 'On hover (all the tiles)', 'oc-blocks' ),
+				'choices' => array(
+					'none'   => __( 'Nothing', 'oc-blocks' ),
+					'zoom'   => __( 'Slow zoom', 'oc-blocks' ),
+					'lift'   => __( 'Lift with a shadow', 'oc-blocks' ),
+					'tilt'   => __( '3D tilt that follows the pointer, with a glint', 'oc-blocks' ),
+					'focus'  => __( 'Spotlight — the others step back', 'oc-blocks' ),
+					'mono'   => __( 'Black and white until hovered', 'oc-blocks' ),
+					'reveal' => __( 'Title only — the rest rises on hover', 'oc-blocks' ),
+				),
+				'def'     => 'zoom',
+				'group'   => 'design',
+			),
+			'gap'     => array(
+				'type'    => 'seg',
+				'label'   => __( 'Space between', 'oc-blocks' ),
+				'choices' => self::spaces(),
+				'def'     => 'm',
+				'group'   => 'design',
+			),
+			'corners' => array(
+				'type'    => 'seg',
+				'label'   => __( 'Corners', 'oc-blocks' ),
+				'choices' => array(
+					'sharp' => __( 'Sharp', 'oc-blocks' ),
+					'soft'  => __( 'Soft', 'oc-blocks' ),
+					'round' => __( 'Round', 'oc-blocks' ),
+				),
+				'def'     => 'soft',
+				'group'   => 'design',
+			),
+			// What the phone does differently.
+			'mlay'    => array(
+				'type'    => 'seg',
+				'label'   => __( 'On a phone', 'oc-blocks' ),
+				'choices' => array(
+					'auto'   => __( 'Automatic', 'oc-blocks' ),
+					'grid'   => __( 'Grid', 'oc-blocks' ),
+					'slider' => __( 'Swipe slider', 'oc-blocks' ),
+				),
+				'def'     => 'auto',
+				'hint'    => __( 'Automatic: a regular grid stays a grid; a special layout takes the phone shape that suits it.', 'oc-blocks' ),
+				'dev'     => 'm',
+				'group'   => 'design',
+			),
+			'mcols'   => array(
+				'type'    => 'seg',
+				'label'   => __( 'Pictures in a row', 'oc-blocks' ),
+				'choices' => array(
+					'1' => '1',
+					'2' => '2',
+				),
+				'def'     => '1',
+				'when'    => array( 'mlay' => array( 'auto', 'grid' ) ),
+				'dev'     => 'm',
+				'group'   => 'design',
+			),
+			'mpos'    => array(
+				'type'    => 'seg',
+				'label'   => __( 'Where the words stand', 'oc-blocks' ),
+				'choices' => array(
+					'same'  => __( 'As on desktop', 'oc-blocks' ),
+					'over'  => __( 'On the picture, at the bottom', 'oc-blocks' ),
+					'under' => __( 'Under the picture', 'oc-blocks' ),
+				),
+				'def'     => 'same',
+				'dev'     => 'm',
+				'group'   => 'design',
+			),
+			'mtext'   => array(
+				'type'  => 'toggle',
+				'label' => __( 'Show the description on a phone', 'oc-blocks' ),
+				'def'   => 1,
+				'dev'   => 'm',
+				'group' => 'design',
+			),
+		);
+	}
+
+	/**
+	 * The tips bar's fields. The switch that also shows the bar atop every
+	 * category is offered only where Deliz draws the shop: no other theme
+	 * has the place for it.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function tips_fields(): array {
+		$fields = array(
+			'tag'   => array(
+				'type'  => 'text',
+				'label' => __( 'Small tag in the corner (optional)', 'oc-blocks' ),
+			),
+			'items' => array(
+				'type'  => 'slides',
+				'label' => __( 'The tips', 'oc-blocks' ),
+				'row'   => __( 'Tip', 'oc-blocks' ),
+				'add'   => __( 'Add a tip', 'oc-blocks' ),
+				'max'   => 24,
+				'def'   => array(),
+				'sub'   => array(
+					'icon'  => array(
+						'type'  => 'text',
+						'label' => __( 'Icon (one emoji)', 'oc-blocks' ),
+						'half'  => true,
+					),
+					'title' => array(
+						'type'  => 'text',
+						'label' => __( 'Title', 'oc-blocks' ),
+						'half'  => true,
+					),
+					'text'  => array(
+						'type'  => 'textarea',
+						'label' => __( 'Text', 'oc-blocks' ),
+					),
+					'cta'   => array(
+						'type'  => 'text',
+						'label' => __( 'Link words (optional)', 'oc-blocks' ),
+						'half'  => true,
+					),
+					'url'   => array(
+						'type'  => 'url',
+						'label' => __( 'Link', 'oc-blocks' ),
+						'half'  => true,
+					),
+					'days'  => array(
+						'type'  => 'days',
+						'label' => __( 'Days (optional)', 'oc-blocks' ),
+						'hint'  => __( 'None chosen: every day. On a chosen day this tip comes first.', 'oc-blocks' ),
+						'def'   => array(),
+					),
+					'from'  => array(
+						'type'  => 'date',
+						'label' => __( 'Shown from (optional)', 'oc-blocks' ),
+						'half'  => true,
+					),
+					'to'    => array(
+						'type'  => 'date',
+						'label' => __( 'Shown until (optional)', 'oc-blocks' ),
+						'half'  => true,
+					),
+				),
+			),
+			'every' => array(
+				'type'    => 'seg',
+				'label'   => __( 'Turns every', 'oc-blocks' ),
+				'choices' => array(
+					'5'  => __( '5 seconds', 'oc-blocks' ),
+					'7'  => __( '7 seconds', 'oc-blocks' ),
+					'10' => __( '10 seconds', 'oc-blocks' ),
+				),
+				'def'     => '7',
+				'group'   => 'design',
+			),
+			'start' => array(
+				'type'    => 'seg',
+				'label'   => __( 'On the next page', 'oc-blocks' ),
+				'choices' => array(
+					'next'  => __( 'Carry on from the next tip', 'oc-blocks' ),
+					'first' => __( 'Always from the first', 'oc-blocks' ),
+				),
+				'def'     => 'next',
+				'group'   => 'design',
+			),
+			'tbg'   => array(
+				'type'  => 'color',
+				'label' => __( 'Card background', 'oc-blocks' ),
+				'half'  => true,
+				'group' => 'design',
+			),
+			'tline' => array(
+				'type'  => 'color',
+				'label' => __( 'Card border', 'oc-blocks' ),
+				'half'  => true,
+				'group' => 'design',
+			),
+			'tacc'  => array(
+				'type'  => 'color',
+				'label' => __( 'Title and link', 'oc-blocks' ),
+				'half'  => true,
+				'group' => 'design',
+			),
+			'tink'  => array(
+				'type'  => 'color',
+				'label' => __( 'Text', 'oc-blocks' ),
+				'half'  => true,
+				'group' => 'design',
+			),
+		);
+
+		if ( Host::is_deliz() ) {
+			$fields['global'] = array(
+				'type'  => 'toggle',
+				'label' => __( 'Also show atop every category page', 'oc-blocks' ),
+				'hint'  => __( 'One tips bar is shown site-wide: switching this on here replaces any other.', 'oc-blocks' ),
+				'def'   => 0,
+				'group' => 'design',
+			);
+		}
+
+		return $fields;
+	}
+
+	/**
 	 * Bring a stored or posted structure back to something the renderer can
 	 * trust: known types, known values, and nothing else — plus a uid on
 	 * every section and repeater row, kept when it arrives, minted when not.
@@ -2459,12 +2854,31 @@ final class Registry {
 
 					$rows[] = $clean;
 
-					if ( count( $rows ) >= 12 ) {
+					if ( count( $rows ) >= (int) ( $field['max'] ?? 12 ) ) {
 						break;
 					}
 				}
 
 				return $rows;
+
+			case 'days':
+				$days = array();
+
+				foreach ( (array) ( is_array( $value ) ? $value : array() ) as $day ) {
+					if ( is_numeric( $day ) && (int) $day >= 0 && (int) $day <= 6 ) {
+						$days[] = (int) $day;
+					}
+				}
+
+				$days = array_values( array_unique( $days ) );
+				sort( $days );
+
+				return $days;
+
+			case 'date':
+				$date = trim( (string) ( is_scalar( $value ) ? $value : '' ) );
+
+				return 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) && checkdate( (int) substr( $date, 5, 2 ), (int) substr( $date, 8, 2 ), (int) substr( $date, 0, 4 ) ) ? $date : '';
 
 			case 'textarea':
 				return sanitize_textarea_field( (string) ( is_scalar( $value ) ? $value : '' ) );

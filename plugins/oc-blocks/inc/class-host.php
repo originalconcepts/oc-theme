@@ -71,6 +71,12 @@ final class Host {
 	public const COLS = 'oc_blocks_cols';
 
 	/**
+	 * The one tips bar shown atop every category listing on Deliz:
+	 * array( 'page_id' => int, 'uid' => string ).
+	 */
+	public const GLOBAL_TIPS = 'oc_blocks_global_tips';
+
+	/**
 	 * Is the OC theme carrying the composer?
 	 */
 	public static function is_oc(): bool {
@@ -154,7 +160,62 @@ final class Host {
 			add_action( 'wp_enqueue_scripts', array( $this, 'deliz_assets' ), 30 );
 			add_action( 'wp_footer', array( $this, 'deliz_footer' ), 5 );
 			add_filter( 'deliz_critical_extract_js_classes', array( $this, 'deliz_js_classes' ) );
+			add_action( 'deliz_short_slot_category_top', array( $this, 'deliz_tips' ) );
 		}
+	}
+
+	/**
+	 * The tips bar a composer page lent to every category listing, printed
+	 * in the place Deliz keeps under the category's title (the shop on the
+	 * home page too). Deliz wraps it, and leaves the place out when nothing
+	 * is printed.
+	 *
+	 * @param \WP_Term|null $term The category, or null on the home page.
+	 */
+	public function deliz_tips( $term = null ): void {
+		unset( $term );
+
+		$at   = get_option( self::GLOBAL_TIPS );
+		$page = is_array( $at ) ? absint( $at['page_id'] ?? 0 ) : 0;
+
+		if ( ! $page || 'publish' !== get_post_status( $page ) ) {
+			return;
+		}
+
+		foreach ( Registry::sections( $page ) as $section ) {
+			if ( 'tips' === (string) ( $section['type'] ?? '' ) && (string) ( $section[ Registry::UID ] ?? '' ) === (string) ( $at['uid'] ?? '' ) ) {
+				if ( ! empty( $section['global'] ) && ! empty( $section['on'] ) ) {
+					echo Render::tips_alone( $section ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped.
+				}
+
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Forget the cached listings — the home page and every category — when
+	 * the bar they all carry changed.
+	 */
+	public static function forget_listings(): void {
+		$urls  = array( home_url( '/' ) );
+		$terms = taxonomy_exists( 'product_cat' ) ? get_terms(
+			array(
+				'taxonomy'   => 'product_cat',
+				'hide_empty' => false,
+				'number'     => 300,
+			)
+		) : array();
+
+		foreach ( is_array( $terms ) ? $terms : array() as $one ) {
+			$link = get_term_link( $one );
+
+			if ( is_string( $link ) ) {
+				$urls[] = $link;
+			}
+		}
+
+		Render::forget_urls( $urls );
 	}
 
 	/**

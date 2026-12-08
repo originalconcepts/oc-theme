@@ -3613,3 +3613,748 @@ html.oc-look-lock body { overflow: hidden; }
 .ocb-news { flex-wrap: wrap; }
 .ocb-news .oc-guard-ts { flex: 1 0 100%; order: 1; }
 .ocb-news__thanks { order: 2; }
+
+/* @chunk tips */
+
+/* ---------- tips bar ----------
+ * One tip showing; the rest stand in the same grid cell, unseen, so the
+ * card keeps the height of its tallest tip and nothing below it jumps as
+ * the tips turn. Self-contained: atop a Deliz listing it comes without the
+ * rest of this stylesheet. */
+.ocb-tips {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	box-sizing: border-box;
+	max-inline-size: var(--oc-content-width, 1280px);
+	margin-inline: auto;
+	padding: 16px 18px;
+	border: 1.5px solid var(--ocb-tips-line, #a5d4ad);
+	border-radius: 16px;
+	background: var(--ocb-tips-bg, #f0f8f1);
+	color: var(--ocb-tips-ink, #2d3b30);
+}
+
+.ocb-tips__tag {
+	position: absolute;
+	inset-block-start: -11px;
+	inset-inline-end: 16px;
+	padding: 1px 10px;
+	border-radius: 999px;
+	background: var(--ocb-tips-acc, #2f7d4f);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.7;
+}
+
+.ocb-tips__stage {
+	display: grid;
+	flex: 1;
+	min-inline-size: 0;
+	touch-action: pan-y;
+}
+
+.ocb-tips__item {
+	display: flex;
+	grid-area: 1 / 1;
+	align-items: center;
+	gap: 14px;
+}
+
+.ocb-tips__item[hidden] {
+	display: flex;
+	visibility: hidden;
+}
+
+.ocb-tips__item:not([hidden]) {
+	animation: ocb-tips-in .35s ease;
+}
+
+@keyframes ocb-tips-in {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+}
+
+.ocb-tips__icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 48px;
+	block-size: 48px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+	font-size: 24px;
+	line-height: 1;
+}
+
+.ocb-tips__body {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.ocb-tips__title {
+	margin: 0 0 2px;
+	color: var(--ocb-tips-acc, #2f7d4f);
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.ocb-tips__text {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.ocb-tips__cta {
+	display: inline-block;
+	margin-block-start: 4px;
+	color: var(--ocb-tips-acc, #2f7d4f);
+	font-size: 14px;
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.ocb-tips__nav {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+}
+
+.ocb-tips__arr,
+.ocb-tips__pp {
+	display: grid;
+	place-items: center;
+	inline-size: 28px;
+	block-size: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--ocb-tips-acc, #2f7d4f) 10%, transparent);
+	color: var(--ocb-tips-acc, #2f7d4f);
+	cursor: pointer;
+}
+
+.ocb-tips__arr:hover,
+.ocb-tips__pp:hover {
+	background: color-mix(in srgb, var(--ocb-tips-acc, #2f7d4f) 20%, transparent);
+}
+
+.ocb-tips__pp {
+	margin-inline-start: 6px;
+}
+
+.ocb-tips__pp[hidden] {
+	display: none;
+}
+
+/* One chevron drawn pointing back; the way forward is it turned round,
+ * and a right-to-left page turns both. */
+.ocb-tips__arr--next svg,
+.ocb-tips:dir(rtl) .ocb-tips__arr svg {
+	transform: scaleX(-1);
+}
+
+.ocb-tips:dir(rtl) .ocb-tips__arr--next svg {
+	transform: none;
+}
+
+.ocb-tips__dots {
+	display: flex;
+}
+
+.ocb-tips__dot {
+	display: grid;
+	place-items: center;
+	inline-size: 22px;
+	block-size: 22px;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+.ocb-tips__dot::before {
+	content: "";
+	inline-size: 7px;
+	block-size: 7px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--ocb-tips-acc, #2f7d4f) 30%, transparent);
+	transition: inline-size .25s ease;
+}
+
+.ocb-tips__dot[aria-current="true"]::before {
+	inline-size: 18px;
+	background: var(--ocb-tips-acc, #2f7d4f);
+}
+
+.ocb-tips__pl,
+.ocb-tips__pp[aria-pressed="true"] .ocb-tips__ps {
+	display: none;
+}
+
+.ocb-tips__pp[aria-pressed="true"] .ocb-tips__pl {
+	display: inline;
+}
+
+.ocb-tips button:focus-visible,
+.ocb-tips__cta:focus-visible {
+	outline: 2px solid var(--ocb-tips-acc, #2f7d4f);
+	outline-offset: 2px;
+}
+
+/* In a section, the section's own width (content, edge to edge or custom)
+ * decides; the cap above is for the bar standing alone. */
+.ocb__in > .ocb-tips {
+	max-inline-size: none;
+}
+
+/* Atop a Deliz listing, under the category's title. */
+.ed-slot > .ocb-tips {
+	margin-block: 6px 16px;
+}
+
+@media (min-width: 783px) {
+	.ocb-tips {
+		flex-direction: row;
+		align-items: center;
+		gap: 16px;
+	}
+}
+
+/* A phone turns the tips with a finger: no arrows. */
+@media (max-width: 782px) {
+	.ocb-tips {
+		padding: 14px;
+	}
+
+	.ocb-tips__arr {
+		display: none;
+	}
+
+	.ocb-tips__icon {
+		inline-size: 40px;
+		block-size: 40px;
+		font-size: 20px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ocb-tips__item:not([hidden]) {
+		animation: none;
+	}
+
+	.ocb-tips__dot::before {
+		transition: none;
+	}
+}
+
+/* @chunk tiles */
+
+/* ---------- picture tiles ----------
+ * Every tile is one link: the picture, and the words either on it or
+ * under it. Where the words stand is a handful of variables, set apart
+ * for the desktop (--pos-) and the phone (--mpos-), so one set of rules
+ * serves both screens. */
+.ocb-tl {
+	--tl-gap: clamp(10px, 1.4vw, 18px);
+	--tl-r: 14px;
+	--tl-ink-d: #fff;
+	--tl-btn-tx: #111;
+	display: grid;
+	grid-template-columns: repeat(var(--ocb-tl-cols, 3), minmax(0, 1fr));
+	gap: var(--tl-gap);
+}
+
+.ocb-tl--gap-0 { --tl-gap: 0px; }
+.ocb-tl--gap-s { --tl-gap: clamp(6px, .8vw, 10px); }
+.ocb-tl--gap-l { --tl-gap: clamp(16px, 2.4vw, 32px); }
+.ocb-tl--r-sharp { --tl-r: 0px; }
+.ocb-tl--r-round { --tl-r: 28px; }
+
+.ocb-tl__item {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	border-radius: var(--tl-r);
+	color: inherit;
+	text-decoration: none;
+	isolation: isolate;
+	transition: transform .45s cubic-bezier(.2, .7, .2, 1), opacity .45s ease, filter .45s ease, flex-grow .6s cubic-bezier(.2, .7, .2, 1);
+}
+
+.ocb-tl__item:hover { color: inherit; }
+
+a.ocb-tl__item:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+
+.ocb-tl__pic {
+	position: relative;
+	overflow: hidden;
+	aspect-ratio: var(--ocb-tl-ratio, 4 / 5);
+	border-radius: var(--tl-r);
+	background: color-mix(in srgb, currentColor 7%, transparent);
+	transition: box-shadow .45s ease;
+}
+
+.ocb-tl__pic picture { display: contents; }
+
+.ocb-tl__pic img {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	max-inline-size: none;
+	object-fit: cover;
+	transition: transform 1.2s cubic-bezier(.2, .7, .2, 1), filter .6s ease;
+}
+
+/* The scrim behind words on the picture: off until a style asks for it. */
+.ocb-tl__pic::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+
+.ocb-tl__glint {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	opacity: 0;
+	pointer-events: none;
+}
+
+/* ----- words: on the picture by default ----- */
+.ocb-tl__words {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	justify-content: var(--tl-jc, flex-end);
+	align-items: var(--tl-ai, flex-start);
+	padding: clamp(14px, 2vw, 26px);
+	color: var(--ocb-tl-ink, var(--tl-ink-d));
+	text-align: var(--tl-ta, start);
+	pointer-events: none;
+}
+
+.ocb-tl__box {
+	display: flex;
+	flex-direction: column;
+	align-items: var(--tl-ai, flex-start);
+	gap: 6px;
+	max-inline-size: 46ch;
+}
+
+.ocb-tl__kicker {
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	opacity: .9;
+}
+
+.ocb-tl__title {
+	margin: 0;
+	color: inherit;
+	font-size: clamp(19px, 1.8vw, 26px);
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.ocb-tl--ts-s .ocb-tl__title { font-size: clamp(16px, 1.3vw, 19px); }
+.ocb-tl--ts-l .ocb-tl__title { font-size: clamp(24px, 2.8vw, 40px); }
+
+.ocb-tl__text {
+	display: -webkit-box;
+	overflow: hidden;
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.5;
+	opacity: .92;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+}
+
+/* Where the words stand: on a desktop, then on a phone. */
+@media (min-width: 783px) {
+	.ocb-tl--pos-cc { --tl-jc: center; --tl-ai: center; --tl-ta: center; --tl-fade: radial-gradient(ellipse at center, color-mix(in srgb, var(--ocb-tl-panel, #000) 55%, transparent), transparent 70%); }
+	.ocb-tl--pos-bs { --tl-jc: flex-end; --tl-ai: flex-start; --tl-ta: start; }
+	.ocb-tl--pos-bc { --tl-jc: flex-end; --tl-ai: center; --tl-ta: center; }
+	.ocb-tl--pos-ts { --tl-jc: flex-start; --tl-ai: flex-start; --tl-ta: start; --tl-dir: to bottom; }
+	.ocb-tl--pos-us { --tl-ai: flex-start; --tl-ta: start; }
+	.ocb-tl--pos-uc { --tl-ai: center; --tl-ta: center; }
+
+	.ocb-tl--under-d .ocb-tl__words {
+		position: static;
+		padding: 12px 2px 0;
+		color: var(--ocb-tl-ink, currentColor);
+		--tl-btn-tx: #fff;
+	}
+
+	/* Under the picture the looks for words on it stand down. */
+	.ocb-tl.ocb-tl--under-d .ocb-tl__pic::after { background: none; }
+	.ocb-tl.ocb-tl--under-d .ocb-tl__words { text-shadow: none; }
+	.ocb-tl.ocb-tl--under-d :is(.ocb-tl__title span, .ocb-tl__kicker, .ocb-tl__text) { background: none; padding: 0; color: inherit; }
+	.ocb-tl.ocb-tl--under-d .ocb-tl__box { padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+@media (max-width: 782px) {
+	.ocb-tl--mpos-cc { --tl-jc: center; --tl-ai: center; --tl-ta: center; --tl-fade: radial-gradient(ellipse at center, color-mix(in srgb, var(--ocb-tl-panel, #000) 55%, transparent), transparent 70%); }
+	.ocb-tl--mpos-bs { --tl-jc: flex-end; --tl-ai: flex-start; --tl-ta: start; }
+	.ocb-tl--mpos-bc { --tl-jc: flex-end; --tl-ai: center; --tl-ta: center; }
+	.ocb-tl--mpos-ts { --tl-jc: flex-start; --tl-ai: flex-start; --tl-ta: start; --tl-dir: to bottom; }
+	.ocb-tl--mpos-us { --tl-ai: flex-start; --tl-ta: start; }
+	.ocb-tl--mpos-uc { --tl-ai: center; --tl-ta: center; }
+
+	.ocb-tl--under-m .ocb-tl__words {
+		position: static;
+		padding: 10px 2px 0;
+		color: var(--ocb-tl-ink, currentColor);
+		--tl-btn-tx: #fff;
+	}
+
+	/* Under the picture the looks for words on it stand down. */
+	.ocb-tl.ocb-tl--under-m .ocb-tl__pic::after { background: none; }
+	.ocb-tl.ocb-tl--under-m .ocb-tl__words { text-shadow: none; }
+	.ocb-tl.ocb-tl--under-m :is(.ocb-tl__title span, .ocb-tl__kicker, .ocb-tl__text) { background: none; padding: 0; color: inherit; }
+	.ocb-tl.ocb-tl--under-m .ocb-tl__box { padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ----- the words' look on the picture ----- */
+.ocb-tl--t-plain .ocb-tl__words,
+.ocb-tl--t-fade .ocb-tl__words,
+.ocb-tl--t-shade .ocb-tl__words { text-shadow: 0 1px 14px rgb(0 0 0 / 30%); }
+
+/* On a background: the title wears it, line by line. */
+.ocb-tl--t-chip { --tl-ink-d: #111; --tl-btn-tx: #fff; }
+
+.ocb-tl--t-chip :is(.ocb-tl__title span, .ocb-tl__kicker, .ocb-tl__text) {
+	padding: .12em .5em;
+	border-radius: calc(var(--tl-r) / 3);
+	background: var(--ocb-tl-panel, #fff);
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+.ocb-tl--t-chip .ocb-tl__text { padding-block: .4em; opacity: 1; }
+.ocb-tl--t-chip .ocb-tl__box { gap: 4px; }
+
+/* Frosted glass: the words in a pane of it. */
+.ocb-tl--t-glass .ocb-tl__box {
+	padding: 14px 18px;
+	border: 1px solid rgb(255 255 255 / 28%);
+	border-radius: calc(var(--tl-r) * .8 + 4px);
+	background: color-mix(in srgb, var(--ocb-tl-panel, #000) 32%, transparent);
+	-webkit-backdrop-filter: blur(14px) saturate(1.4);
+	backdrop-filter: blur(14px) saturate(1.4);
+}
+
+/* Fade behind: dark from the words' edge, clear above them. */
+.ocb-tl--t-fade .ocb-tl__pic::after {
+	background: var(--tl-fade, linear-gradient(var(--tl-dir, to top), color-mix(in srgb, var(--ocb-tl-panel, #000) 78%, transparent), color-mix(in srgb, var(--ocb-tl-panel, #000) 34%, transparent) 30%, transparent 58%));
+}
+
+.ocb-tl--t-shade .ocb-tl__pic::after { background: color-mix(in srgb, var(--ocb-tl-panel, #000) 40%, transparent); }
+
+/* ----- buttons ----- */
+.ocb-tl .ocb-tl__btn {
+	margin-block-start: 8px;
+	pointer-events: none;
+}
+
+.ocb-tl__btn:not(.ocb-btn) {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 14px;
+	font-weight: 600;
+	text-shadow: none;
+}
+
+.ocb-tl__arw { flex: none; transition: transform .35s ease; }
+.ocb-tl:dir(rtl) .ocb-tl__arw { transform: scaleX(-1); }
+
+/* Words, and a line that draws under them from the reading side. */
+.ocb-tl--b-line .ocb-tl__bw {
+	padding-block-end: 3px;
+	background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1.5px;
+	transition: background-size .45s cubic-bezier(.2, .7, .2, 1);
+}
+
+.ocb-tl--b-line:dir(rtl) .ocb-tl__bw { background-position: 100% 100%; }
+
+/* A round arrow that opens into the words. */
+.ocb-tl--b-arrow .ocb-tl__btn {
+	block-size: 44px;
+	min-inline-size: 44px;
+	padding-inline: 13px;
+	gap: 0;
+	border-radius: 999px;
+	background: currentColor;
+	box-sizing: border-box;
+}
+
+.ocb-tl--b-arrow .ocb-tl__btn > * { color: var(--tl-btn-tx); }
+
+.ocb-tl--b-arrow .ocb-tl__bw {
+	overflow: hidden;
+	max-inline-size: 0;
+	white-space: nowrap;
+	opacity: 0;
+	transition: max-inline-size .5s cubic-bezier(.2, .7, .2, 1), opacity .3s ease, margin .5s ease;
+}
+
+/* An outline that fills. */
+.ocb-tl--b-ghost .ocb-tl__btn {
+	padding: 9px 18px;
+	border: 1.5px solid currentColor;
+	border-radius: 999px;
+	transition: background-color .35s ease;
+}
+
+.ocb-tl--b-ghost .ocb-tl__btn > * { transition: color .35s ease; }
+
+/* A finger has no hover: on a touch screen the words are simply there. */
+@media (hover: none) {
+	.ocb-tl--b-arrow .ocb-tl__bw { max-inline-size: 22ch; margin-inline-end: 8px; opacity: 1; }
+	.ocb-tl--b-line .ocb-tl__bw { background-size: 100% 1.5px; }
+}
+
+/* ----- on hover, every tile alike ----- */
+@media (hover: hover) {
+	.ocb-tl__item:is(:hover, :focus-visible) .ocb-tl__arw { transform: translateX(4px); }
+	.ocb-tl:dir(rtl) .ocb-tl__item:is(:hover, :focus-visible) .ocb-tl__arw { transform: scaleX(-1) translateX(4px); }
+	.ocb-tl--b-line .ocb-tl__item:is(:hover, :focus-visible) .ocb-tl__bw { background-size: 100% 1.5px; }
+	.ocb-tl--b-arrow .ocb-tl__item:is(:hover, :focus-visible) .ocb-tl__bw { max-inline-size: 22ch; margin-inline-end: 8px; opacity: 1; }
+	.ocb-tl--b-ghost .ocb-tl__item:is(:hover, :focus-visible) .ocb-tl__btn { background: currentColor; }
+	.ocb-tl--b-ghost .ocb-tl__item:is(:hover, :focus-visible) .ocb-tl__btn > * { color: var(--tl-btn-tx); }
+
+	.ocb-tl--h-zoom .ocb-tl__item:is(:hover, :focus-visible) img { transform: scale(1.07); }
+
+	.ocb-tl--h-lift .ocb-tl__item:is(:hover, :focus-visible) { transform: translateY(-6px); }
+	.ocb-tl--h-lift .ocb-tl__item:is(:hover, :focus-visible) .ocb-tl__pic { box-shadow: 0 22px 44px -20px rgb(0 0 0 / 45%); }
+
+	/* The script tilts the tile toward the pointer and moves the glint. */
+	.ocb-tl--h-tilt .ocb-tl__item {
+		transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+		transition: transform .25s ease-out;
+	}
+
+	.ocb-tl--h-tilt .ocb-tl__glint {
+		background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 38%), transparent 46%);
+		mix-blend-mode: soft-light;
+		transition: opacity .3s ease;
+	}
+
+	.ocb-tl--h-tilt .ocb-tl__item:hover .ocb-tl__glint { opacity: 1; }
+
+	.ocb-tl--h-focus:has(.ocb-tl__item:hover) .ocb-tl__item:not(:hover) { opacity: .5; filter: saturate(.35); }
+	.ocb-tl--h-focus .ocb-tl__item:hover img { transform: scale(1.04); }
+
+	.ocb-tl--h-mono .ocb-tl__pic img { filter: grayscale(1); }
+	.ocb-tl--h-mono .ocb-tl__item:is(:hover, :focus-visible) img { filter: none; transform: scale(1.03); }
+}
+
+/* Title only — the rest rises into view on hover (a desktop's pointer). */
+@media (hover: hover) and (min-width: 783px) {
+	.ocb-tl--h-reveal.ocb-tl--over-d .ocb-tl__item :is(.ocb-tl__text, .ocb-tl__btn) {
+		overflow: hidden;
+		max-block-size: 0;
+		margin-block-start: 0;
+		opacity: 0;
+		transform: translateY(10px);
+		transition: max-block-size .5s cubic-bezier(.2, .7, .2, 1), opacity .4s ease, transform .5s ease, margin .5s ease;
+	}
+
+	.ocb-tl--h-reveal.ocb-tl--over-d .ocb-tl__item:is(:hover, :focus-visible) :is(.ocb-tl__text, .ocb-tl__btn) {
+		max-block-size: 10em;
+		margin-block-start: 8px;
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* ----- the special layouts, on a desktop ----- */
+@media (min-width: 783px) {
+	/* The rows have a height: the picture fills what the words leave. */
+	:is(.ocb-tl--bento, .ocb-tl--split, .ocb-tl--mosaic, .ocb-tl--accordion) .ocb-tl__pic {
+		flex: 1 1 0;
+		min-block-size: 0;
+		aspect-ratio: auto;
+	}
+
+	/* Bento: one tile two by two, four around it; the next five mirror. */
+	.ocb-tl--bento {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-auto-rows: clamp(170px, 16vw, 290px);
+		grid-auto-flow: dense;
+	}
+
+	.ocb-tl--bento .ocb-tl__item:nth-child(5n + 1) { grid-column: span 2; grid-row: span 2; }
+	.ocb-tl--bento .ocb-tl__item:nth-child(10n + 6) { grid-column: 3 / span 2; }
+	.ocb-tl--bento .ocb-tl__item:nth-child(5n + 1) .ocb-tl__title { font-size: calc(1.35 * clamp(19px, 1.8vw, 26px)); }
+
+	/* Zigzag: a large tile beside two, the large one changing sides. */
+	.ocb-tl--split {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		grid-auto-rows: clamp(180px, 16vw, 290px);
+		grid-auto-flow: dense;
+	}
+
+	.ocb-tl--split .ocb-tl__item { grid-column: span 2; }
+	.ocb-tl--split .ocb-tl__item:nth-child(6n + 1) { grid-column: 1 / span 3; grid-row: span 2; }
+	.ocb-tl--split .ocb-tl__item:nth-child(6n + 2),
+	.ocb-tl--split .ocb-tl__item:nth-child(6n + 3) { grid-column: 4 / span 2; }
+	.ocb-tl--split .ocb-tl__item:nth-child(6n + 4) { grid-column: 3 / span 3; grid-row: span 2; }
+	.ocb-tl--split .ocb-tl__item:nth-child(6n + 5),
+	.ocb-tl--split .ocb-tl__item:nth-child(6n) { grid-column: 1 / span 2; }
+	.ocb-tl--split .ocb-tl__item:is(:nth-child(6n + 1), :nth-child(6n + 4)) .ocb-tl__title { font-size: calc(1.35 * clamp(19px, 1.8vw, 26px)); }
+
+	/* Mosaic: wide and narrow, then narrow and wide. */
+	.ocb-tl--mosaic {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		grid-auto-rows: clamp(200px, 21vw, 360px);
+	}
+
+	.ocb-tl--mosaic .ocb-tl__item { grid-column: span 2; }
+	.ocb-tl--mosaic .ocb-tl__item:is(:nth-child(4n + 1), :nth-child(4n)) { grid-column: span 4; }
+
+	/* Staggered: three columns, the middle one lower — and, where the
+	 * browser can tie motion to the scroll, the columns drift apart. */
+	.ocb-tl--stagger {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		align-items: start;
+	}
+
+	.ocb-tl--stagger .ocb-tl__pic { aspect-ratio: 3 / 4; }
+
+	.ocb-tl--stagger .ocb-tl__item:nth-child(3n + 2) { margin-block-start: clamp(40px, 7vw, 110px); }
+
+	@supports (animation-timeline: view()) {
+		.ocb-tl--stagger .ocb-tl__item {
+			animation: ocb-tl-drift linear both;
+			animation-timeline: view();
+			animation-range: cover;
+		}
+
+		.ocb-tl--stagger .ocb-tl__item:nth-child(3n + 2) { animation-name: ocb-tl-drift-up; }
+	}
+
+	/* Accordion: the tile under the pointer opens wide; at rest, the first. */
+	.ocb-tl--accordion {
+		display: flex;
+		block-size: clamp(340px, 38vw, 560px);
+	}
+
+	.ocb-tl--accordion .ocb-tl__item { flex: 1 1 0; }
+
+	.ocb-tl--accordion .ocb-tl__item:is(:hover, :focus-visible),
+	.ocb-tl--accordion:not(:hover):not(:focus-within) .ocb-tl__item:first-child { flex-grow: 3.4; }
+
+	.ocb-tl--accordion .ocb-tl__item :is(.ocb-tl__kicker, .ocb-tl__text, .ocb-tl__btn) {
+		opacity: 0;
+		transition: opacity .3s ease;
+	}
+
+	.ocb-tl--accordion .ocb-tl__item:is(:hover, :focus-visible) :is(.ocb-tl__kicker, .ocb-tl__text, .ocb-tl__btn),
+	.ocb-tl--accordion:not(:hover):not(:focus-within) .ocb-tl__item:first-child :is(.ocb-tl__kicker, .ocb-tl__text, .ocb-tl__btn) {
+		opacity: 1;
+		transition-delay: .25s;
+	}
+
+	/* Ribbon: tall tiles in a row that slides, the far edge fading out. */
+	.ocb-tl--ribbon {
+		display: flex;
+		overflow-x: auto;
+		padding-block-end: 4px;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+		overscroll-behavior-x: contain;
+		-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 80px), transparent);
+		mask-image: linear-gradient(to right, #000 calc(100% - 80px), transparent);
+	}
+
+	.ocb-tl--ribbon .ocb-tl__pic { aspect-ratio: 2 / 3; }
+
+	.ocb-tl--ribbon:dir(rtl) {
+		-webkit-mask-image: linear-gradient(to left, #000 calc(100% - 80px), transparent);
+		mask-image: linear-gradient(to left, #000 calc(100% - 80px), transparent);
+	}
+
+	.ocb-tl--ribbon::-webkit-scrollbar { display: none; }
+	.ocb-tl--ribbon .ocb-tl__item { flex: 0 0 clamp(230px, 24vw, 380px); scroll-snap-align: start; }
+	.ocb-tl--ribbon.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+	.ocb-tl--ribbon.is-dragging .ocb-tl__item { pointer-events: none; }
+}
+
+@keyframes ocb-tl-drift {
+	from { translate: 0 24px; }
+	to { translate: 0 -24px; }
+}
+
+@keyframes ocb-tl-drift-up {
+	from { translate: 0 60px; }
+	to { translate: 0 -60px; }
+}
+
+/* ----- on a phone ----- */
+@media (max-width: 782px) {
+	.ocb-tl {
+		display: grid;
+		grid-template-columns: repeat(var(--ocb-tl-mcols, 1), minmax(0, 1fr));
+		block-size: auto;
+	}
+
+	:is(.ocb-tl--ribbon, .ocb-tl--stagger) .ocb-tl__pic { aspect-ratio: 3 / 4; }
+	:is(.ocb-tl--bento, .ocb-tl--split, .ocb-tl--mosaic, .ocb-tl--accordion) .ocb-tl__pic { aspect-ratio: 4 / 5; }
+
+	/* A large tile across both columns, two beside each other under it. */
+	.ocb-tl--m-lead { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.ocb-tl--m-lead .ocb-tl__item:nth-child(3n + 1) { grid-column: span 2; }
+	.ocb-tl.ocb-tl--m-lead .ocb-tl__item:nth-child(3n + 1) .ocb-tl__pic { aspect-ratio: 4 / 3; }
+
+	/* Swipe slider: the next tile shows its edge. */
+	.ocb-tl--m-slider {
+		display: flex;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+		overscroll-behavior-x: contain;
+	}
+
+	.ocb-tl--m-slider::-webkit-scrollbar { display: none; }
+	.ocb-tl--m-slider .ocb-tl__item { flex: 0 0 78%; scroll-snap-align: start; }
+
+	.ocb-tl--mnotext .ocb-tl__text { display: none; }
+
+	/* A tile half the phone wide keeps to its title and button. */
+	:is(.ocb-tl--m-lead .ocb-tl__item:not(:nth-child(3n + 1)), .ocb-tl--mc2 .ocb-tl__item) .ocb-tl__title { font-size: 16px; }
+	:is(.ocb-tl--m-lead .ocb-tl__item:not(:nth-child(3n + 1)), .ocb-tl--mc2 .ocb-tl__item) :is(.ocb-tl__kicker, .ocb-tl__text) { display: none; }
+	:is(.ocb-tl--m-lead .ocb-tl__item:not(:nth-child(3n + 1)), .ocb-tl--mc2 .ocb-tl__item) .ocb-tl__words { padding: 10px; }
+
+	.ocb-tl__words { padding: 14px; }
+	.ocb-tl--t-glass .ocb-tl__box { padding: 10px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ocb-tl__item,
+	.ocb-tl__pic img,
+	.ocb-tl__bw,
+	.ocb-tl__arw { transition: none; }
+
+	.ocb-tl--stagger .ocb-tl__item { animation: none; }
+}

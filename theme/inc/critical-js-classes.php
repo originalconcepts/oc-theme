@@ -388,6 +388,8 @@ return array(
 	'ocb-ico__dots',
 	'ocb-look--ghost',
 	'ocb-look__cadd',
+	'ocb-tl--h-tilt',
+	'ocb-tl--ribbon',
 	'ocpp',
 	'ocpp--corner',
 	'ocpp--inline',
