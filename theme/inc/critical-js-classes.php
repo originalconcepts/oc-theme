@@ -55,6 +55,7 @@ return array(
 	'is-selected',
 	'is-settled',
 	'is-small',
+	'is-sticky',
 	'is-tiny',
 	'is-tip-off',
 	'is-touched',

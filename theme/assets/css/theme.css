@@ -9868,15 +9868,15 @@ body.oc-no-qty.single-product div.product form.cart .woocommerce-variation-add-t
 	}
 }
 
-.oc-flt--side { position: sticky; top: calc(var(--oc-header-h, 72px) + 16px); }
+.oc-flt--side { position: sticky; top: calc(var(--oc-stick-h, var(--oc-header-h, 72px)) + 16px); }
 
 /* The side panel is sticky, so a panel taller than the screen (a few
  * groups open, fifty brands in one of them) could only be reached by
  * scrolling the whole page. It scrolls inside itself instead, as one
  * column — the shopper reaches every group without leaving the products. */
 .oc-flt--side {
-	max-block-size: calc(100vh - var(--oc-header-h, 72px) - 32px);
-	max-block-size: calc(100dvh - var(--oc-header-h, 72px) - 32px);
+	max-block-size: calc(100vh - var(--oc-stick-h, var(--oc-header-h, 72px)) - 32px);
+	max-block-size: calc(100dvh - var(--oc-stick-h, var(--oc-header-h, 72px)) - 32px);
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	scrollbar-width: thin;
@@ -11337,7 +11337,7 @@ body.oc-flt-sidebar .woocommerce-result-count { display: none; }
 
 .oc-cartpage__side {
 	position: sticky;
-	top: calc(var(--oc-header-h, 72px) + 20px);
+	top: calc(var(--oc-stick-h, var(--oc-header-h, 72px)) + 20px);
 	border: 1px solid var(--oc-line);
 	border-radius: var(--oc-radius, 8px);
 	padding: 6px 0 0;

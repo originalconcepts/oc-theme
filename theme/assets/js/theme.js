@@ -1531,6 +1531,19 @@ window.ocWhenShown( function () {
 
 	var siteHeader = document.querySelector( '.oc-header' );
 
+	// What the header really covers at the top of the screen while the page
+	// scrolls. The height setting is only the logo row: a menu row under it
+	// makes the header twice that, and the side filters and the cart summary,
+	// stuck just under the setting, slid their first lines beneath it. A
+	// header that scrolls away covers nothing.
+	if ( siteHeader && 'ResizeObserver' in window ) {
+		var ocStuck = siteHeader.classList.contains( 'is-sticky' ) || document.body.classList.contains( 'oc-htrans' );
+
+		new ResizeObserver( function () {
+			document.documentElement.style.setProperty( '--oc-stick-h', ( ocStuck ? Math.ceil( siteHeader.getBoundingClientRect().height ) : 0 ) + 'px' );
+		} ).observe( siteHeader );
+	}
+
 	if ( siteHeader && document.body.classList.contains( 'oc-htrans' ) ) {
 		var updateHeaderScroll = function () {
 			// The drawer pins the body in place, which resets window.scrollY
