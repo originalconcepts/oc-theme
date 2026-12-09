@@ -29,6 +29,12 @@ final class Newsletter {
 	const CAP = 20000;
 
 	/**
+	 * A webhook every new signup is POSTed to (Make, Zapier, a mailing
+	 * system that takes one), set under Tools → Newsletter signups.
+	 */
+	const HOOK = 'oc_blocks_news_hook';
+
+	/**
 	 * Hook in.
 	 */
 	public function register(): void {
@@ -89,6 +95,8 @@ final class Newsletter {
 			if ( ! isset( $all[ $email ] ) && count( $all ) < self::CAP ) {
 				$all[ $email ] = time();
 				update_option( self::OPTION, $all, false );
+
+				self::forward( $email, $asked && $agreed );
 			}
 		}
 
@@ -100,6 +108,49 @@ final class Newsletter {
 		// Repeat signups and full lists all hear the same thing: an address
 		// owner learns nothing about whether it was already known.
 		wp_send_json_success( array( 'event_id' => $event_id ) );
+	}
+
+	/**
+	 * Hand a new signup to the webhook, when one is set. Non-blocking: the
+	 * visitor is not kept waiting for someone else's server. A developer
+	 * wanting more rides `oc_blocks_newsletter_payload`.
+	 *
+	 * @param string $email   The address.
+	 * @param bool   $consent Whether the form asked for consent and it was given.
+	 */
+	private static function forward( string $email, bool $consent ): void {
+		$hook = (string) get_option( self::HOOK, '' );
+
+		if ( '' === $hook ) {
+			return;
+		}
+
+		$from = wp_get_referer();
+
+		$payload = array(
+			'email'   => $email,
+			'consent' => $consent,
+			'page'    => is_string( $from ) ? $from : '',
+			'site'    => home_url( '/' ),
+			'time'    => gmdate( 'c' ),
+		);
+
+		/**
+		 * The JSON a new newsletter signup sends to the webhook.
+		 *
+		 * @param array<string,mixed> $payload Payload.
+		 */
+		$payload = (array) apply_filters( 'oc_blocks_newsletter_payload', $payload );
+
+		wp_remote_post(
+			$hook,
+			array(
+				'blocking' => false,
+				'timeout'  => 3,
+				'headers'  => array( 'Content-Type' => 'application/json; charset=utf-8' ),
+				'body'     => wp_json_encode( $payload ),
+			)
+		);
 	}
 
 	/**
@@ -120,13 +171,32 @@ final class Newsletter {
 	 * The list, newest first, and the way out.
 	 */
 	public function page(): void {
+		if ( isset( $_POST['oc_news_hook'] ) && check_admin_referer( 'oc_blocks_news_hook' ) && current_user_can( 'manage_options' ) ) {
+			update_option( self::HOOK, esc_url_raw( trim( (string) wp_unslash( $_POST['oc_news_hook'] ) ) ), false ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- esc_url_raw() sanitizes.
+			echo '<div class="notice notice-success"><p>' . esc_html__( 'Saved.', 'oc-blocks' ) . '</p></div>';
+		}
+
 		$all = (array) get_option( self::OPTION, array() );
 		arsort( $all );
+		$hook = (string) get_option( self::HOOK, '' );
 
 		$export = wp_nonce_url( admin_url( 'admin-post.php?action=oc_blocks_subs_csv' ), 'oc_blocks_subs_csv' );
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Newsletter signups', 'oc-blocks' ); ?></h1>
+			<form method="post">
+				<?php wp_nonce_field( 'oc_blocks_news_hook' ); ?>
+				<table class="form-table">
+					<tr>
+						<th scope="row"><label for="oc_news_hook"><?php esc_html_e( 'Send signups to (webhook)', 'oc-blocks' ); ?></label></th>
+						<td>
+							<input type="url" class="regular-text ltr" id="oc_news_hook" name="oc_news_hook" value="<?php echo esc_attr( $hook ); ?>" placeholder="https://">
+							<p class="description"><?php esc_html_e( 'Every new signup is also POSTed there as JSON — email, consent, page, time. For a mailing system that takes a webhook, or Make / Zapier in between. Empty: the addresses stay here only.', 'oc-blocks' ); ?></p>
+						</td>
+					</tr>
+				</table>
+				<?php submit_button( __( 'Save', 'oc-blocks' ), 'secondary' ); ?>
+			</form>
 			<p>
 				<?php
 				/* translators: %s: how many addresses. */

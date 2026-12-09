@@ -2488,3 +2488,66 @@ msgstr "הגרסה נפתחה, עדיין לא נשמרה"
 
 msgid "Empty page"
 msgstr "עמוד ריק"
+
+msgid "From a brand"
+msgstr "ממותג"
+
+msgid "The products of every brand ticked here."
+msgstr "המוצרים של כל המותגים שמסומנים כאן."
+
+msgid "Only in this category (optional)"
+msgstr "רק בקטגוריה הזו (לא חובה)"
+
+msgid "Brand and category together — say, the brand's women's coats."
+msgstr "מותג וקטגוריה יחד, למשל המעילים לנשים של המותג."
+
+msgid "Only products in stock"
+msgstr "רק מוצרים במלאי"
+
+msgid "Out-of-stock products stay off this shelf. A product with sizes or colours stays while any of them is in stock."
+msgstr "מוצרים שאזלו לא יופיעו במדף. מוצר עם מידות או צבעים נשאר כל עוד אחד מהם במלאי."
+
+msgid "In the order"
+msgstr "סדר המוצרים"
+
+msgid "As the source has them"
+msgstr "לפי המקור"
+
+msgid "Price — low to high"
+msgstr "מחיר: מהזול ליקר"
+
+msgid "Price — high to low"
+msgstr "מחיר: מהיקר לזול"
+
+msgid "Newest first"
+msgstr "החדשים קודם"
+
+msgid "Best sellers first"
+msgstr "הנמכרים ביותר קודם"
+
+msgid "Code / shortcode"
+msgstr "קוד / שורטקוד"
+
+msgid "A form or a widget from another system — HTML, a shortcode, an embed."
+msgstr "טופס או רכיב ממערכת אחרת: HTML, שורטקוד או קוד הטמעה."
+
+msgid "The code"
+msgstr "הקוד"
+
+msgid "HTML, a shortcode ([form id=\"3\"]) or an embed from another service. Scripts run only when saved by an administrator; anyone else's code keeps its text and loses the scripts."
+msgstr "HTML, שורטקוד ([form id=\"3\"]) או קוד הטמעה משירות אחר. סקריפטים רצים רק כשמנהל האתר שומר את הקוד; קוד שמישהו אחר שומר נשאר, אבל בלי הסקריפטים."
+
+msgid "Signing up needs the box ticked, and the webhook is told it was."
+msgstr "כדי להירשם צריך לסמן את התיבה, וההסכמה נשלחת גם ל-webhook."
+
+msgid "Empty shows \"I agree to receive updates and offers by email, under the privacy policy.\" — the policy words link to the privacy page."
+msgstr "ריק מציג \"אני מאשר/ת לקבל עדכונים והצעות במייל, בהתאם למדיניות הפרטיות.\" המילים \"מדיניות הפרטיות\" מקשרות לעמוד הפרטיות."
+
+msgid "I agree to receive updates and offers by email, under the privacy policy."
+msgstr "אני מאשר/ת לקבל עדכונים והצעות במייל, בהתאם למדיניות הפרטיות."
+
+msgid "Send signups to (webhook)"
+msgstr "שליחת נרשמים ל-webhook"
+
+msgid "Every new signup is also POSTed there as JSON — email, consent, page, time. For a mailing system that takes a webhook, or Make / Zapier in between. Empty: the addresses stay here only."
+msgstr "כל נרשם חדש נשלח לשם גם כ-JSON: מייל, הסכמה, עמוד ושעה. מתאים למערכת דיוור שמקבלת webhook, או דרך Make / Zapier. ריק: הכתובות נשמרות רק כאן."

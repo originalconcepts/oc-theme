@@ -1034,6 +1034,15 @@ html.ocb-anim .ocb--in-stagger.is-in .ocb-words > * {
 .ocb-words--center { text-align: center; }
 .ocb-words--start { text-align: start; }
 
+/* ---------- code / shortcode ---------- */
+
+/* Someone else's markup: kept inside the section, centred unless told otherwise. */
+.ocb-code { display: flow-root; max-inline-size: 100%; text-align: center; }
+.ocb-code > * { margin-inline: auto; max-inline-size: 100%; }
+.ocb-code--start { text-align: start; }
+.ocb-code--start > * { margin-inline: 0; }
+.ocb-code iframe { max-inline-size: 100%; }
+
 .ocb-words .ocb-words__h { margin: 0 0 12px; font-size: clamp(1.4em, 2.6vw, 2em); }
 
 .ocb-words__text { max-inline-size: 640px; line-height: 1.75; opacity: .88; }
@@ -2935,12 +2944,28 @@ html.oc-look-lock body { overflow: hidden; }
 
 .ocb-news {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 10px;
 	align-items: stretch;
 }
 
+.ocb-news__consent {
+	flex: 1 0 100%;
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	font-size: .85em;
+	line-height: 1.45;
+	text-align: start;
+	cursor: pointer;
+}
+
+.ocb-news__consent input { flex: 0 0 auto; margin: 3px 0 0; inline-size: 16px; block-size: 16px; accent-color: currentColor; }
+.ocb-news__consent a { color: inherit; text-decoration: underline; }
+.ocb-news.is-done .ocb-news__consent { display: none; }
+
 .ocb-news__mail {
-	flex: 1 1 auto;
+	flex: 1 1 0%;
 	min-inline-size: 0;
 	padding: 10px 16px;
 	border: 1.5px solid color-mix(in srgb, currentColor 28%, transparent);
@@ -2965,6 +2990,7 @@ html.oc-look-lock body { overflow: hidden; }
 
 @media (max-width: 560px) {
 	.ocb-news { flex-direction: column; }
+	.ocb-news__consent { flex: none; }
 }
 
 /* @chunk branches */

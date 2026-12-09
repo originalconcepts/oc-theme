@@ -486,6 +486,7 @@ final class Editor {
 		$list = is_array( $list ) ? Registry::clean( $list ) : array();
 
 		$before = Registry::stored( $page_id );
+		$list   = self::guard_code( $list, $before );
 
 		if ( empty( $list ) ) {
 			delete_post_meta( $page_id, Registry::META );
@@ -565,6 +566,46 @@ final class Editor {
 		}
 
 		return $note;
+	}
+
+	/**
+	 * Scripts in a code section only from someone WordPress lets write them
+	 * (unfiltered_html: an administrator). Anyone else's code keeps its text
+	 * and loses its scripts — unless it is the very code already saved, so
+	 * a shop manager saving the page does not strip an administrator's embed.
+	 *
+	 * @param array<int,array<string,mixed>> $sections The sections being saved, cleaned.
+	 * @param array<int,array<string,mixed>> $before   The sections they replace.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function guard_code( array $sections, array $before ): array {
+		if ( current_user_can( 'unfiltered_html' ) ) {
+			return $sections;
+		}
+
+		$was = array();
+
+		foreach ( $before as $section ) {
+			if ( 'code' === ( $section['type'] ?? '' ) ) {
+				$was[ (string) ( $section[ Registry::UID ] ?? '' ) ] = (string) ( $section['code'] ?? '' );
+			}
+		}
+
+		foreach ( $sections as $i => $section ) {
+			if ( 'code' !== ( $section['type'] ?? '' ) ) {
+				continue;
+			}
+
+			$uid = (string) ( $section[ Registry::UID ] ?? '' );
+
+			if ( isset( $was[ $uid ] ) && $was[ $uid ] === (string) $section['code'] ) {
+				continue;
+			}
+
+			$sections[ $i ]['code'] = wp_kses_post( (string) $section['code'] );
+		}
+
+		return $sections;
 	}
 
 	/**

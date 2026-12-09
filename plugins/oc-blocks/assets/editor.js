@@ -789,6 +789,8 @@
 				return rangeField( section, key, field );
 			case 'textarea':
 				return areaField( section, key, field );
+			case 'code':
+				return codeField( section, key, field );
 			case 'category':
 				return categoryField( section, key, field );
 			case 'select':
@@ -901,6 +903,25 @@
 	function areaField( section, key, field ) {
 		var input = el( 'textarea', {
 			rows: '4',
+			oninput: function () {
+				section[ key ] = input.value;
+				touch();
+			}
+		} );
+
+		input.value = section[ key ] || '';
+
+		return labelWrap( field, [ input ], true );
+	}
+
+	// Code is written left to right and in a fixed-width face, whatever the
+	// admin's language; tab stays in the field instead of leaving it.
+	function codeField( section, key, field ) {
+		var input = el( 'textarea', {
+			rows: '10',
+			dir: 'ltr',
+			spellcheck: 'false',
+			'class': 'ocbe-code',
 			oninput: function () {
 				section[ key ] = input.value;
 				touch();

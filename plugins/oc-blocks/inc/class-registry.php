@@ -787,6 +787,7 @@ final class Registry {
 						'label'   => __( 'Which products', 'oc-blocks' ),
 						'choices' => array(
 							'cat'    => __( 'From a category', 'oc-blocks' ),
+							'brand'  => __( 'From a brand', 'oc-blocks' ),
 							'manual' => __( 'The ones I choose', 'oc-blocks' ),
 							'sales'  => __( 'Best sellers', 'oc-blocks' ),
 							'new'    => __( 'Newest', 'oc-blocks' ),
@@ -794,6 +795,18 @@ final class Registry {
 							'viewed' => __( 'Products they viewed', 'oc-blocks' ),
 						),
 						'def'     => 'cat',
+					),
+					'brands'  => array(
+						'type'  => 'brands',
+						'label' => __( 'Which brands', 'oc-blocks' ),
+						'hint'  => __( 'The products of every brand ticked here.', 'oc-blocks' ),
+						'when'  => array( 'mode' => array( 'brand' ) ),
+					),
+					'bcat'    => array(
+						'type'  => 'category',
+						'label' => __( 'Only in this category (optional)', 'oc-blocks' ),
+						'hint'  => __( 'Brand and category together — say, the brand\'s women\'s coats.', 'oc-blocks' ),
+						'when'  => array( 'mode' => array( 'brand' ) ),
 					),
 					'cat'     => array(
 						'type'  => 'category',
@@ -804,6 +817,24 @@ final class Registry {
 						'type'  => 'products',
 						'label' => __( 'The products', 'oc-blocks' ),
 						'when'  => array( 'mode' => array( 'manual' ) ),
+					),
+					'instock' => array(
+						'type'  => 'toggle',
+						'label' => __( 'Only products in stock', 'oc-blocks' ),
+						'hint'  => __( 'Out-of-stock products stay off this shelf. A product with sizes or colours stays while any of them is in stock.', 'oc-blocks' ),
+						'def'   => 0,
+					),
+					'order'   => array(
+						'type'    => 'select',
+						'label'   => __( 'In the order', 'oc-blocks' ),
+						'choices' => array(
+							'auto'       => __( 'As the source has them', 'oc-blocks' ),
+							'price'      => __( 'Price — low to high', 'oc-blocks' ),
+							'price-desc' => __( 'Price — high to low', 'oc-blocks' ),
+							'date'       => __( 'Newest first', 'oc-blocks' ),
+							'popularity' => __( 'Best sellers first', 'oc-blocks' ),
+						),
+						'def'     => 'auto',
 					),
 					'count'   => array(
 						'type'  => 'number',
@@ -1927,27 +1958,39 @@ final class Registry {
 				'blurb'  => __( 'An email signup. Addresses collect under Tools.', 'oc-blocks' ),
 				'icon'   => '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2" opacity=".6"/><path d="M4.5 8.5l7.5 5.5 7.5-5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>',
 				'fields' => array(
-					'heading'     => array(
+					'heading'      => array(
 						'type'  => 'text',
 						'label' => __( 'Heading', 'oc-blocks' ),
 					),
-					'text'        => array(
+					'text'         => array(
 						'type'  => 'textarea',
 						'label' => __( 'A few words above the field', 'oc-blocks' ),
 					),
-					'placeholder' => array(
+					'placeholder'  => array(
 						'type'  => 'text',
 						'label' => __( 'Inside the email field', 'oc-blocks' ),
 						'hint'  => __( 'Empty shows "Your email".', 'oc-blocks' ),
 					),
-					'button'      => array(
+					'button'       => array(
 						'type'  => 'text',
 						'label' => __( 'On the button', 'oc-blocks' ),
 						'hint'  => __( 'Empty shows "Sign up".', 'oc-blocks' ),
 					),
-					'note'        => array(
+					'note'         => array(
 						'type'  => 'text',
 						'label' => __( 'Small print underneath', 'oc-blocks' ),
+					),
+					'consent'      => array(
+						'type'  => 'toggle',
+						'label' => __( 'Required consent checkbox', 'oc-blocks' ),
+						'hint'  => __( 'Signing up needs the box ticked, and the webhook is told it was.', 'oc-blocks' ),
+						'def'   => 0,
+					),
+					'consent_text' => array(
+						'type'  => 'text',
+						'label' => __( 'The consent wording', 'oc-blocks' ),
+						'hint'  => __( 'Empty shows "I agree to receive updates and offers by email, under the privacy policy." — the policy words link to the privacy page.', 'oc-blocks' ),
+						'when'  => array( 'consent' => array( '1' ) ),
 					),
 				),
 			),
@@ -2193,6 +2236,32 @@ final class Registry {
 						'label' => __( 'The consent wording', 'oc-blocks' ),
 						'hint'  => __( 'Empty shows "I have read and accept the privacy policy." — the policy words link to the privacy page.', 'oc-blocks' ),
 						'when'  => array( 'consent' => array( '1' ) ),
+					),
+				),
+			),
+			'code'       => array(
+				'label'  => __( 'Code / shortcode', 'oc-blocks' ),
+				'blurb'  => __( 'A form or a widget from another system — HTML, a shortcode, an embed.', 'oc-blocks' ),
+				'icon'   => '<svg viewBox="0 0 24 24"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/></svg>',
+				'fields' => array(
+					'heading' => array(
+						'type'  => 'text',
+						'label' => __( 'Heading', 'oc-blocks' ),
+					),
+					'code'    => array(
+						'type'  => 'code',
+						'label' => __( 'The code', 'oc-blocks' ),
+						'hint'  => __( 'HTML, a shortcode ([form id="3"]) or an embed from another service. Scripts run only when saved by an administrator; anyone else\'s code keeps its text and loses the scripts.', 'oc-blocks' ),
+					),
+					'align'   => array(
+						'type'    => 'seg',
+						'label'   => __( 'Aligned', 'oc-blocks' ),
+						'choices' => array(
+							'start'  => __( 'To the side', 'oc-blocks' ),
+							'center' => __( 'Centred', 'oc-blocks' ),
+						),
+						'def'     => 'center',
+						'group'   => 'design',
 					),
 				),
 			),
@@ -2950,6 +3019,12 @@ final class Registry {
 
 			case 'textarea':
 				return sanitize_textarea_field( (string) ( is_scalar( $value ) ? $value : '' ) );
+
+			case 'code':
+				// Kept as written: who may write scripts is decided when it is
+				// saved (Editor::guard_code()), not each time the page is read
+				// by a visitor who could never have written it.
+				return trim( (string) ( is_scalar( $value ) ? $value : '' ) );
 
 			default:
 				return sanitize_text_field( (string) ( is_scalar( $value ) ? $value : '' ) );

@@ -1000,3 +1000,14 @@ html[dir="ltr"] .ocbe-switch input:checked + i::after { transform: translateX(16
 
 /* Back points the way the page reads. */
 .rtl .ocbe-undo__b svg { transform: scaleX(-1); }
+
+/* ---------- the code section's field ---------- */
+
+#oc-blocks-root textarea.ocbe-code {
+	inline-size: 100%;
+	font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	direction: ltr;
+	text-align: start;
+	white-space: pre;
+	tab-size: 2;
+}

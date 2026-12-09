@@ -42,6 +42,12 @@ final class Render {
 	private static $first_section = false;
 
 	/**
+	 * A transparent pixel: what a banner shown on one device only hands the
+	 * other device instead of its picture, so the hidden banner costs nothing.
+	 */
+	private const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
+	/**
 	 * Index of the section being rendered, for blocks that need to name
 	 * themselves back to the server (the contact form).
 	 *
@@ -542,6 +548,8 @@ final class Render {
 				return self::contact( $s );
 			case 'icons':
 				return self::icons( $s );
+			case 'code':
+				return self::code( $s );
 		}
 
 		/**
@@ -693,8 +701,17 @@ final class Render {
 				$src_a = $later ? 'data-ocb-src' : 'src';
 				$set_a = $later ? 'data-ocb-srcset' : 'srcset';
 
+				// A banner for one device only is hidden on the other by CSS,
+				// and a browser fetches a hidden picture all the same — the
+				// first one with priority, during the page's largest paint.
+				// The other device is handed a blank pixel instead.
+				$dev   = (string) ( $s['dev'] ?? 'both' );
+				$blank = 'desktop' === $dev ? '<source media="(max-width: 782px)" srcset="' . self::BLANK . '">'
+					: ( 'mobile' === $dev ? '<source media="(min-width: 783px)" srcset="' . self::BLANK . '">' : '' );
+
 				$media = '<picture>'
-					. ( '' === $mob ? '' : '<source media="(max-width: 782px)" ' . $set_a . '="' . esc_attr( '' !== $mob_set ? $mob_set : esc_url( $mob ) ) . '"' . ( '' === $mob_set ? '' : ' sizes="100vw"' ) . '>' )
+					. $blank
+					. ( '' === $mob || 'desktop' === $dev ? '' : '<source media="(max-width: 782px)" ' . $set_a . '="' . esc_attr( '' !== $mob_set ? $mob_set : esc_url( $mob ) ) . '"' . ( '' === $mob_set ? '' : ' sizes="100vw"' ) . '>' )
 					. '<img ' . $src_a . '="' . esc_url( $dsk ) . '"'
 					. ( '' === $set ? '' : ' ' . $set_a . '="' . esc_attr( $set ) . '" sizes="100vw"' )
 					. $dims
@@ -1043,6 +1060,31 @@ final class Render {
 	}
 
 	/**
+	 * Code: HTML, a shortcode or an embed, as it was saved — who may save
+	 * scripts is settled at saving (Editor::guard_code()).
+	 *
+	 * @param array<string,mixed> $s Section.
+	 */
+	private static function code( array $s ): string {
+		$code = trim( (string) ( $s['code'] ?? '' ) );
+
+		if ( '' === $code ) {
+			return '';
+		}
+
+		$html = do_shortcode( $code );
+
+		if ( '' === trim( $html ) ) {
+			return '';
+		}
+
+		return self::heading( $s )
+			. '<div class="ocb-code' . ( 'start' === (string) ( $s['align'] ?? '' ) ? ' ocb-code--start' : '' ) . '">'
+			. $html // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the section's own code, guarded when saved.
+			. '</div>';
+	}
+
+	/**
 	 * Words: a heading, a few lines, a button.
 	 *
 	 * @param array<string,mixed> $s Section.
@@ -1084,6 +1126,10 @@ final class Render {
 				'hl'      => (string) ( $s['hl'] ?? '' ),
 				'mode'    => (string) $s['mode'],
 				'cat'     => absint( $s['cat'] ?? 0 ),
+				'brands'  => (array) ( $s['brands'] ?? array() ),
+				'bcat'    => absint( $s['bcat'] ?? 0 ),
+				'instock' => ! empty( $s['instock'] ),
+				'order'   => (string) ( $s['order'] ?? 'auto' ),
 				// A category's products stand in the order the shop set for
 				// them (the manager's drag-and-drop, the category page's own).
 				'pick'    => 'order',
@@ -1103,10 +1149,12 @@ final class Render {
 	 * A shelf of products — grid or slider — drawn with the theme's own cards.
 	 * Shared by the Products block and the category product-slider band.
 	 *
-	 * Options: heading, mode (cat|manual|sales|new|sale|viewed), cat (term id
-	 * or WP_Term), picks (ids), ids (ids, alias of picks), count, layout, cols,
-	 * gap, mcols, all (bool), allurl, exclude (id to drop, e.g. the current
-	 * product).
+	 * Options: heading, mode (cat|brand|manual|sales|new|sale|viewed), cat (term
+	 * id or WP_Term), brands (brand term ids) and bcat (a category the brand's
+	 * products must also be in), picks (ids), ids (ids, alias of picks), count,
+	 * layout, cols, gap, mcols, all (bool), allurl, exclude (id to drop, e.g.
+	 * the current product), instock (bool: only what can be bought), order
+	 * (auto|price|price-desc|date|popularity: overrides the source's own).
 	 *
 	 * @param array<string,mixed> $o Options.
 	 * @return string
@@ -1181,6 +1229,35 @@ final class Render {
 				$args['orderby'] = 'post__in';
 				break;
 
+			case 'brand':
+				$tax    = self::brand_taxonomy();
+				$brands = array_values( array_filter( array_map( 'absint', (array) ( $o['brands'] ?? array() ) ) ) );
+
+				if ( '' === $tax || empty( $brands ) ) {
+					return '';
+				}
+
+				$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- a bounded shelf, cached with the page.
+					array(
+						'taxonomy' => $tax,
+						'field'    => 'term_id',
+						'terms'    => $brands,
+					),
+				);
+
+				$also = absint( $o['bcat'] ?? 0 ) > 0 ? get_term( absint( $o['bcat'] ), 'product_cat' ) : null;
+
+				if ( $also instanceof \WP_Term ) {
+					$args['category'] = array( $also->slug );
+				}
+
+				// "All products" leads to the brand's own page when there is one brand.
+				if ( 1 === count( $brands ) ) {
+					$brand = get_term( $brands[0], $tax );
+					$cat   = $brand instanceof \WP_Term ? $brand : null;
+				}
+				break;
+
 			case 'cat':
 				$cat = $o['cat'] instanceof \WP_Term ? $o['cat'] : get_term( absint( $o['cat'] ?? 0 ), 'product_cat' );
 
@@ -1243,7 +1320,32 @@ final class Render {
 				break;
 		}
 
+		// Only what can be bought: a variable product is in stock while any
+		// of its variations is, which is how WooCommerce marks the parent.
+		if ( ! empty( $o['instock'] ) ) {
+			$args['stock_status'] = 'instock';
+		}
+
+		$order = (string) ( $o['order'] ?? 'auto' );
+
+		if ( 'date' === $order ) {
+			$args['orderby'] = 'date';
+			$args['order']   = 'DESC';
+		} elseif ( 'popularity' === $order ) {
+			$args['orderby'] = 'popularity';
+		} elseif ( 'price' === $order || 'price-desc' === $order ) {
+			// By price, the way the catalogue sorts by it: WooCommerce's
+			// lookup table, a variable product at its lowest price going
+			// up and its highest coming down. The wider net is cut to the
+			// shelf's size once sorted.
+			$args['limit'] = max( $count, 300 );
+		}
+
 		$ids = wc_get_products( $args );
+
+		if ( 'price' === $order || 'price-desc' === $order ) {
+			$ids = array_slice( self::by_price( array_map( 'absint', (array) $ids ), 'price-desc' === $order ), 0, $count );
+		}
 
 		if ( ! empty( $o['exclude'] ) ) {
 			$ids = array_values( array_diff( array_map( 'absint', (array) $ids ), array( absint( $o['exclude'] ) ) ) );
@@ -1322,6 +1424,50 @@ final class Render {
 	}
 
 	/**
+	 * Product ids by price, from WooCommerce's lookup table (the one its own
+	 * "sort by price" reads): low to high by each product's lowest price, or
+	 * high to low by its highest. A product missing from the table goes last.
+	 *
+	 * @param int[] $ids  Products.
+	 * @param bool  $desc High to low.
+	 * @return int[]
+	 */
+	private static function by_price( array $ids, bool $desc ): array {
+		global $wpdb;
+
+		if ( empty( $ids ) ) {
+			return array();
+		}
+
+		$table = $wpdb->prefix . 'wc_product_meta_lookup';
+		$col   = $desc ? 'max_price' : 'min_price';
+		$in    = implode( ',', array_map( 'absint', $ids ) );
+		$rows  = $wpdb->get_results( "SELECT product_id, {$col} AS p FROM {$table} WHERE product_id IN ({$in})", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- ids are absint-ed, the column is one of two names; cached with the page.
+		$price = array();
+
+		foreach ( (array) $rows as $row ) {
+			$price[ (int) $row['product_id'] ] = (float) $row['p'];
+		}
+
+		usort(
+			$ids,
+			static function ( int $a, int $b ) use ( $price, $desc ): int {
+				$known = (int) isset( $price[ $b ] ) <=> (int) isset( $price[ $a ] );
+
+				if ( 0 !== $known ) {
+					return $known;
+				}
+
+				$cmp = ( $price[ $a ] ?? 0 ) <=> ( $price[ $b ] ?? 0 );
+
+				return $desc ? -$cmp : $cmp;
+			}
+		);
+
+		return $ids;
+	}
+
+	/**
 	 * Recently-viewed product ids, newest first, from the WooCommerce cookie.
 	 *
 	 * @param int $limit   How many.
@@ -1395,6 +1541,8 @@ final class Render {
 			'layout'  => 'grid' === (string) ( $o['layout'] ?? 'slider' ) ? 'grid' : 'slider',
 			'all'     => empty( $o['all'] ) ? 0 : 1,
 			'exclude' => absint( $o['exclude'] ?? 0 ),
+			'instock' => empty( $o['instock'] ) ? 0 : 1,
+			'order'   => in_array( (string) ( $o['order'] ?? '' ), array( 'price', 'price-desc', 'date', 'popularity' ), true ) ? (string) $o['order'] : 'auto',
 		);
 
 		// A shelf of what this visitor viewed stays out of sight until it
@@ -1432,6 +1580,8 @@ final class Render {
 			'layout'  => isset( $_POST['layout'] ) ? sanitize_key( wp_unslash( $_POST['layout'] ) ) : 'slider',
 			'all'     => ! empty( $_POST['all'] ),
 			'exclude' => isset( $_POST['exclude'] ) ? absint( wp_unslash( $_POST['exclude'] ) ) : 0,
+			'instock' => ! empty( $_POST['instock'] ),
+			'order'   => isset( $_POST['order'] ) ? sanitize_key( wp_unslash( $_POST['order'] ) ) : 'auto',
 		);
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
@@ -2936,6 +3086,12 @@ final class Render {
 			. '<input class="ocb-news__trap" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">'
 			. '<input class="ocb-news__mail" type="email" name="email" required placeholder="' . esc_attr( '' === $placeholder ? __( 'Your email', 'oc-blocks' ) : $placeholder ) . '" aria-label="' . esc_attr__( 'Email', 'oc-blocks' ) . '">'
 			. '<button class="ocb-news__go ocb-btn ocb-btn--theme" type="submit">' . esc_html( '' === $button ? __( 'Sign up', 'oc-blocks' ) : $button ) . '</button>'
+			// The box, when asked for: consent_q tells the server the form
+			// asked, so an unticked box is refused there too, not only here.
+			. ( empty( $s['consent'] ) ? '' : '<input type="hidden" name="consent_q" value="1">'
+				. '<label class="ocb-news__consent"><input type="checkbox" name="consent" value="1" required><span>'
+				. self::consent_words( (string) ( $s['consent_text'] ?? '' ), __( 'I agree to receive updates and offers by email, under the privacy policy.', 'oc-blocks' ) )
+				. '</span></label>' )
 			. '<p class="ocb-news__thanks" hidden>' . esc_html__( 'Thank you — you are on the list.', 'oc-blocks' ) . '</p>'
 			. '</form>';
 
@@ -2944,6 +3100,28 @@ final class Render {
 		}
 
 		return '<div class="ocb-news__wrap">' . $out . '</div>';
+	}
+
+	/**
+	 * A consent line, escaped, its "privacy policy" words linking to the
+	 * site's privacy page when it has one.
+	 *
+	 * @param string $own      The section's own wording ('' for the default).
+	 * @param string $fallback The default wording.
+	 */
+	private static function consent_words( string $own, string $fallback ): string {
+		$wording = esc_html( '' === trim( $own ) ? $fallback : trim( $own ) );
+		$policy  = (string) get_privacy_policy_url();
+
+		if ( '' !== $policy ) {
+			$needle = esc_html( __( 'privacy policy', 'oc-blocks' ) );
+
+			if ( false !== mb_strpos( $wording, $needle ) ) {
+				$wording = str_replace( $needle, '<a href="' . esc_url( $policy ) . '" target="_blank" rel="noopener">' . $needle . '</a>', $wording );
+			}
+		}
+
+		return $wording;
 	}
 
 	/**
@@ -3173,24 +3351,7 @@ final class Render {
 		$consent = '';
 
 		if ( ! empty( $s['consent'] ) ) {
-			$wording = trim( (string) $s['consent_text'] );
-
-			if ( '' === $wording ) {
-				$wording = __( 'I have read and accept the privacy policy.', 'oc-blocks' );
-			}
-
-			$wording = esc_html( $wording );
-			$policy  = (string) get_privacy_policy_url();
-
-			// The policy words become the way to the policy itself.
-			if ( '' !== $policy ) {
-				$needle = esc_html( __( 'privacy policy', 'oc-blocks' ) );
-
-				if ( false !== mb_strpos( $wording, $needle ) ) {
-					$wording = str_replace( $needle, '<a href="' . esc_url( $policy ) . '" target="_blank" rel="noopener">' . $needle . '</a>', $wording );
-				}
-			}
-
+			$wording = self::consent_words( (string) $s['consent_text'], __( 'I have read and accept the privacy policy.', 'oc-blocks' ) );
 			$consent = '<label class="ocb-lead__consent"><input type="checkbox" name="consent" required><span>' . $wording . '</span><em class="ocb-lead__err" hidden></em></label>';
 		}
 
@@ -3417,59 +3578,92 @@ final class Render {
 		}
 
 		$sections = Registry::sections( (int) get_queried_object_id() );
+		$covered  = array();
 
+		// The page may open on one banner for every screen, or on two — one
+		// for desktops, one for phones. Each is preloaded for its own device
+		// only; the first section that is not a banner ends the look.
 		foreach ( $sections as $section ) {
 			if ( empty( $section['on'] ) ) {
 				continue;
 			}
 
 			if ( 'hero' !== (string) $section['type'] ) {
-				return; // The page opens on something else — nothing to rush.
-			}
-
-			$slide = ( (array) ( $section['slides'] ?? array() ) )[0] ?? null;
-
-			if ( ! is_array( $slide ) || '' !== (string) ( $slide['vid'] ?? '' ) || absint( $slide['img'] ?? 0 ) < 1 ) {
 				return;
 			}
 
-			$desktop = absint( $slide['img'] );
-			$mobile  = absint( $slide['imgm'] ?? 0 );
-			$url     = (string) wp_get_attachment_image_url( $desktop, 'full' );
+			$dev = in_array( (string) ( $section['dev'] ?? 'both' ), array( 'desktop', 'mobile' ), true ) ? (string) $section['dev'] : 'both';
 
-			if ( '' === $url ) {
+			if ( 'both' !== $dev && isset( $covered[ $dev ] ) ) {
+				continue;
+			}
+
+			self::preload_slide( (array) ( ( (array) ( $section['slides'] ?? array() ) )[0] ?? array() ), $dev );
+
+			if ( 'both' === $dev ) {
 				return;
 			}
 
-			$set = (string) wp_get_attachment_image_srcset( $desktop, 'full' );
+			$covered[ $dev ] = true;
 
-			if ( $mobile > 0 ) {
-				$mob_url = (string) wp_get_attachment_image_url( $mobile, 'large' );
-				$mob_set = (string) wp_get_attachment_image_srcset( $mobile, 'full' );
-
-				if ( '' !== $mob_url ) {
-					echo '<link rel="preload" as="image" media="(max-width: 782px)" href="' . esc_url( $mob_url ) . '"'
-						. ( '' === $mob_set ? '' : ' imagesrcset="' . esc_attr( $mob_set ) . '" imagesizes="100vw"' )
-						. ' fetchpriority="high">' . "\n";
-				}
-
-				echo '<link rel="preload" as="image" media="(min-width: 783px)" href="' . esc_url( $url ) . '"'
-					. ( '' === $set ? '' : ' imagesrcset="' . esc_attr( $set ) . '" imagesizes="100vw"' )
-					. ' fetchpriority="high">' . "\n";
-			} else {
-				echo '<link rel="preload" as="image" href="' . esc_url( $url ) . '"'
-					. ( '' === $set ? '' : ' imagesrcset="' . esc_attr( $set ) . '" imagesizes="100vw"' )
-					. ' fetchpriority="high">' . "\n";
+			if ( count( $covered ) > 1 ) {
+				return;
 			}
+		}
+	}
 
+	/**
+	 * The preload links for a banner's first picture, on the devices it is shown on.
+	 *
+	 * @param array<string,mixed> $slide The first slide.
+	 * @param string              $dev   both|desktop|mobile.
+	 */
+	private static function preload_slide( array $slide, string $dev ): void {
+		if ( '' !== (string) ( $slide['vid'] ?? '' ) || absint( $slide['img'] ?? 0 ) < 1 ) {
 			return;
+		}
+
+		$desktop = absint( $slide['img'] );
+		$mobile  = absint( $slide['imgm'] ?? 0 );
+		$url     = (string) wp_get_attachment_image_url( $desktop, 'full' );
+
+		if ( '' === $url ) {
+			return;
+		}
+
+		$set   = (string) wp_get_attachment_image_srcset( $desktop, 'full' );
+		$links = array();
+
+		if ( $mobile > 0 && 'desktop' !== $dev ) {
+			$mob_url = (string) wp_get_attachment_image_url( $mobile, 'large' );
+
+			if ( '' !== $mob_url ) {
+				$links[] = array( '(max-width: 782px)', $mob_url, (string) wp_get_attachment_image_srcset( $mobile, 'full' ) );
+
+				if ( 'mobile' !== $dev ) {
+					$links[] = array( '(min-width: 783px)', $url, $set );
+				}
+			}
+		}
+
+		if ( empty( $links ) ) {
+			$media   = 'desktop' === $dev ? '(min-width: 783px)' : ( 'mobile' === $dev ? '(max-width: 782px)' : '' );
+			$links[] = array( $media, $url, $set );
+		}
+
+		foreach ( $links as $link ) {
+			echo '<link rel="preload" as="image"'
+				. ( '' === $link[0] ? '' : ' media="' . esc_attr( $link[0] ) . '"' )
+				. ' href="' . esc_url( $link[1] ) . '"'
+				. ( '' === $link[2] ? '' : ' imagesrcset="' . esc_attr( $link[2] ) . '" imagesizes="100vw"' )
+				. ' fetchpriority="high">' . "\n";
 		}
 	}
 
 	/**
 	 * Section types whose rules all sit in the stylesheet's first half.
 	 */
-	private const CORE_TYPES = array( 'hero', 'content', 'products', 'categories', 'marquee', 'brands', 'posts', 'story', 'reviews', 'countdown' );
+	private const CORE_TYPES = array( 'hero', 'content', 'products', 'categories', 'marquee', 'brands', 'posts', 'story', 'reviews', 'countdown', 'code' );
 
 	/**
 	 * The stylesheet chunks (assets/blocks.<name>.min.css) a section type needs
