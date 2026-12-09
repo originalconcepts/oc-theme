@@ -562,7 +562,9 @@ final class Render {
 	private static function heading( array $s ): string {
 		$text = trim( (string) ( $s['heading'] ?? '' ) );
 
-		return '' === $text ? '' : '<h2 class="ocb__title">' . esc_html( $text ) . '</h2>';
+		$tag = Registry::heading_tag( $s );
+
+		return '' === $text ? '' : '<' . $tag . ' class="ocb__title">' . esc_html( $text ) . '</' . $tag . '>';
 	}
 
 	/**
@@ -595,6 +597,10 @@ final class Render {
 		$slides = array();
 		$sets   = array();
 		$rows   = self::hero_rows( (array) $s['slides'] );
+		$htag   = Registry::heading_tag( $s, array( 'h2', 'h3', 'p' ) );
+		// Plain words wear the heading's look in a div: the banner's own
+		// rules for <p> (the line under the heading) would reach a <p>.
+		$htag = 'p' === $htag ? 'div' : $htag;
 
 		// How the slides stand: one at a time (the classic banner), one
 		// with the next peeking in from the side, or — on a desktop — one
@@ -734,7 +740,7 @@ final class Render {
 
 				$words = '<div class="ocb-hero__set' . ( 0 === $at ? ' is-on' : '' ) . '" data-ocb-set="' . $at . '">'
 					. '<div class="ocb-hero__words">'
-					. ( '' === $slide['heading'] ? '' : '<h2>' . esc_html( (string) $slide['heading'] ) . '</h2>' )
+					. ( '' === $slide['heading'] ? '' : '<' . $htag . ' class="ocb-hero__h">' . esc_html( (string) $slide['heading'] ) . '</' . $htag . '>' )
 					. ( '' === $slide['text'] ? '' : '<p>' . esc_html( (string) $slide['text'] ) . '</p>' )
 				. self::hero_ctas( $slide )
 					. $under
@@ -1050,7 +1056,8 @@ final class Render {
 		}
 
 		if ( '' !== $s['heading'] ) {
-			$out .= '<h2>' . esc_html( (string) $s['heading'] ) . '</h2>';
+			$tag  = Registry::heading_tag( $s );
+			$out .= '<' . $tag . ' class="ocb-words__h">' . esc_html( (string) $s['heading'] ) . '</' . $tag . '>';
 		}
 
 		if ( '' !== $s['text'] ) {
@@ -1074,6 +1081,7 @@ final class Render {
 		return self::product_shelf(
 			array(
 				'heading' => (string) ( $s['heading'] ?? '' ),
+				'hl'      => (string) ( $s['hl'] ?? '' ),
 				'mode'    => (string) $s['mode'],
 				'cat'     => absint( $s['cat'] ?? 0 ),
 				// A category's products stand in the order the shop set for
@@ -1292,7 +1300,8 @@ final class Render {
 		$halign = (string) ( $o['halign'] ?? '' );
 		// Explicit choice wins; unset keeps the default centred heading.
 		$hcls = 'center' === $halign ? ' ocb__title--center' : ( 'start' === $halign ? ' ocb__title--start' : '' );
-		$head = '' === $htext ? '' : '<h2 class="ocb__title' . $hcls . '">' . esc_html( $htext ) . '</h2>';
+		$htag = Registry::heading_tag( array( 'hl' => (string) ( $o['hl'] ?? '' ) ) );
+		$head = '' === $htext ? '' : '<' . $htag . ' class="ocb__title' . $hcls . '">' . esc_html( $htext ) . '</' . $htag . '>';
 
 		/**
 		 * A products shelf's cards, before they are placed. A host theme that
@@ -1377,6 +1386,7 @@ final class Render {
 			'cat'     => $cat,
 			'ids'     => implode( ',', array_filter( array_map( 'absint', (array) ( $o['ids'] ?? $o['picks'] ?? array() ) ) ) ),
 			'heading' => (string) ( $o['heading'] ?? '' ),
+			'hl'      => Registry::heading_tag( array( 'hl' => (string) ( $o['hl'] ?? '' ) ) ),
 			'halign'  => in_array( (string) ( $o['halign'] ?? '' ), array( 'start', 'center' ), true ) ? (string) $o['halign'] : '',
 			'count'   => $count,
 			'cols'    => $cols,
@@ -1413,6 +1423,7 @@ final class Render {
 			'cat'     => isset( $_POST['cat'] ) ? absint( wp_unslash( $_POST['cat'] ) ) : 0,
 			'ids'     => isset( $_POST['ids'] ) ? array_filter( array_map( 'absint', explode( ',', (string) wp_unslash( $_POST['ids'] ) ) ) ) : array(), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every id is absint-ed.
 			'heading' => isset( $_POST['heading'] ) ? sanitize_text_field( wp_unslash( $_POST['heading'] ) ) : '',
+			'hl'      => isset( $_POST['hl'] ) ? sanitize_key( wp_unslash( $_POST['hl'] ) ) : '',
 			'halign'  => isset( $_POST['halign'] ) && in_array( sanitize_key( wp_unslash( $_POST['halign'] ) ), array( 'start', 'center' ), true ) ? sanitize_key( wp_unslash( $_POST['halign'] ) ) : '',
 			'count'   => isset( $_POST['count'] ) ? min( 24, absint( wp_unslash( $_POST['count'] ) ) ) : 8,
 			'cols'    => isset( $_POST['cols'] ) ? min( 6, absint( wp_unslash( $_POST['cols'] ) ) ) : 4,
@@ -2264,7 +2275,8 @@ final class Render {
 		}
 
 		if ( '' !== trim( (string) $s['heading'] ) ) {
-			$words .= '<h2 class="ocb-ed__h">' . esc_html( (string) $s['heading'] ) . '</h2>';
+			$tag    = Registry::heading_tag( $s );
+			$words .= '<' . $tag . ' class="ocb-ed__h">' . esc_html( (string) $s['heading'] ) . '</' . $tag . '>';
 		}
 
 		if ( '' !== trim( (string) $s['text'] ) ) {

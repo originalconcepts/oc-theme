@@ -885,10 +885,28 @@ final class Host {
 	}
 
 	/**
-	 * Does the theme's plain page template print the content? (The way
-	 * back offered when a page's own template does not.)
+	 * Would the theme's plain page template show this page's content? (The
+	 * way back offered when a page's own template does not.)
+	 *
+	 * Not on a front page whose theme has a front-page.php: WordPress draws
+	 * the front page with that file whatever template the page names, so the
+	 * standard page cannot help there unless that file prints the content
+	 * itself. A shop whose home is built from the theme's own fields (ACF
+	 * rows, sliders) was offered "the theme's standard page", chose it, and
+	 * still saw no sections; only the full-width template, which the plugin
+	 * draws itself, gets past that file.
+	 *
+	 * @param int $page_id Page (0: any page).
 	 */
-	public static function standard_shows_content(): bool {
+	public static function standard_shows_content( int $page_id = 0 ): bool {
+		if ( $page_id > 0 && (int) get_option( 'page_on_front' ) === $page_id && 'page' === get_option( 'show_on_front' ) ) {
+			$front = (string) locate_template( 'front-page.php' );
+
+			if ( '' !== $front ) {
+				return self::shows_content( $front );
+			}
+		}
+
 		return self::shows_content( (string) locate_template( array( 'page.php', 'singular.php', 'index.php' ) ) );
 	}
 
@@ -1094,7 +1112,7 @@ final class Host {
 				$now = in_array( $own, array( 'open', 'closed' ), true ) ? $own : ( 'closed' === $now ? 'closed' : 'auto' );
 			}
 
-			if ( self::standard_shows_content() ) {
+			if ( self::standard_shows_content( $page_id ) ) {
 				$opts[] = array(
 					'key'   => 'auto',
 					'url'   => $go( 'auto' ),
@@ -1118,7 +1136,7 @@ final class Host {
 				'label' => __( 'OC Blocks — full width', 'oc-blocks' ),
 			);
 		} else {
-			if ( self::standard_shows_content() ) {
+			if ( self::standard_shows_content( $page_id ) ) {
 				$opts[] = array(
 					'key'   => 'std',
 					'url'   => $go( 'default' ),
@@ -1135,7 +1153,13 @@ final class Host {
 
 		$other = '';
 
-		if ( 'other' === $now ) {
+		// The page stands on a layout the menu does not offer — a front page
+		// the theme draws with its own front-page.php. Named as what it is,
+		// so the menu does not seem to say "full width" while it is not.
+		if ( 'other' !== $now && ! in_array( $now, array_column( $opts, 'key' ), true ) ) {
+			$now   = 'other';
+			$other = __( 'The theme\'s home page', 'oc-blocks' );
+		} elseif ( 'other' === $now ) {
 			$names = wp_get_theme()->get_page_templates( get_post( $page_id ) );
 			$other = (string) ( $names[ $slug ] ?? $slug );
 		}

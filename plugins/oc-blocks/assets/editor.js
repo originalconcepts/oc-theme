@@ -27,6 +27,13 @@
 	var els = {};
 	var dragFrom = null;
 
+	// Undo and redo: snapshots of the sections, the one before each change.
+	// A run of typing (or a slider being dragged) is one step, closed when
+	// the hands rest; a click — a choice, a move, a removal — is a step of
+	// its own at once.
+	var hist = { back: [], fwd: [], last: JSON.stringify( state.sections ), timer: null };
+	var HIST_MAX = 100;
+
 	/* ---------- tiny DOM helper ---------- */
 
 	function el( tag, attrs, kids ) {
@@ -155,6 +162,258 @@
 		setStatus( '' );
 		paintRail();
 		schedulePreview();
+
+		var a = document.activeElement;
+		var typing = a && ( 'TEXTAREA' === a.tagName || ( 'INPUT' === a.tagName && ! /^(checkbox|radio|button|submit|file)$/i.test( a.type ) ) );
+
+		clearTimeout( hist.timer );
+
+		if ( typing ) {
+			hist.timer = setTimeout( commit, 700 );
+		} else {
+			commit();
+		}
+
+		paintUndo();
+	}
+
+	/* ---------- undo / redo ---------- */
+
+	function commit() {
+		clearTimeout( hist.timer );
+		hist.timer = null;
+
+		var now = JSON.stringify( state.sections );
+
+		if ( now === hist.last ) {
+			return;
+		}
+
+		hist.back.push( hist.last );
+
+		if ( hist.back.length > HIST_MAX ) {
+			hist.back.shift();
+		}
+
+		hist.fwd = [];
+		hist.last = now;
+		paintUndo();
+	}
+
+	function restore( json ) {
+		var was = state.sections;
+		var at = 0;
+
+		state.sections = JSON.parse( json );
+
+		// Open the section the step changed, so the undo is seen where it
+		// happened: the first one that differs (or the last, when one was
+		// removed from the end).
+		while ( at < state.sections.length && at < was.length && JSON.stringify( was[ at ] ) === JSON.stringify( state.sections[ at ] ) ) {
+			at++;
+		}
+
+		state.open = state.sections.length ? Math.min( at, state.sections.length - 1 ) : null;
+
+		// Both point into the sections as they were.
+		state.slideOn = null;
+		state.spotSel = null;
+		state.dirty = true;
+
+		setStatus( '' );
+		paintRail();
+		paintSettings();
+
+		// Drawing the settings fills in what a section saved before a field
+		// existed lacks (a heading level, say). That is not a step of its
+		// own: taken as one, the next Ctrl+Z would only take it back.
+		hist.last = JSON.stringify( state.sections );
+
+		schedulePreview();
+		paintUndo();
+	}
+
+	function undo() {
+		commit();
+
+		if ( hist.back.length ) {
+			hist.fwd.push( hist.last );
+			restore( hist.back.pop() );
+		}
+	}
+
+	function redo() {
+		commit();
+
+		if ( hist.fwd.length ) {
+			hist.back.push( hist.last );
+			restore( hist.fwd.pop() );
+		}
+	}
+
+	function paintUndo() {
+		if ( els.undo ) {
+			els.undo.disabled = ! hist.back.length && ! hist.timer;
+			els.redo.disabled = ! hist.fwd.length;
+		}
+	}
+
+	// Ctrl+Z / Cmd+Z, Ctrl+Shift+Z / Ctrl+Y — by the key's place, so a
+	// Hebrew keyboard (where that key types ז) works the same. Inside a
+	// text field the step is the run of typing, as everywhere else here.
+	function onKey( e ) {
+		if ( ! ( e.ctrlKey || e.metaKey ) || e.altKey ) {
+			return;
+		}
+
+		var z = 'KeyZ' === e.code || 'z' === String( e.key ).toLowerCase();
+		var y = 'KeyY' === e.code || 'y' === String( e.key ).toLowerCase();
+
+		if ( ! z && ! y ) {
+			return;
+		}
+
+		if ( els.hist && els.hist.parentNode ) {
+			return;
+		}
+
+		e.preventDefault();
+
+		if ( y || e.shiftKey ) {
+			redo();
+		} else {
+			undo();
+		}
+	}
+
+	document.addEventListener( 'keydown', onKey );
+
+	/* ---------- saved versions ---------- */
+
+	function histPost( extra ) {
+		var body = new FormData();
+
+		body.append( 'action', 'oc_blocks_history' );
+		body.append( 'nonce', D.nonce );
+		body.append( 'page', D.page );
+
+		Object.keys( extra || {} ).forEach( function ( k ) {
+			body.append( k, extra[ k ] );
+		} );
+
+		return fetch( D.ajax, { method: 'POST', credentials: 'same-origin', body: body } )
+			.then( function ( r ) { return r.json(); } );
+	}
+
+	function closeHistory() {
+		if ( els.hist && els.hist.parentNode ) {
+			els.hist.parentNode.removeChild( els.hist );
+		}
+
+		document.removeEventListener( 'keydown', histKey );
+	}
+
+	function histKey( e ) {
+		if ( 'Escape' === e.key ) {
+			closeHistory();
+		}
+	}
+
+	function openVersion( at, btn ) {
+		btn.disabled = true;
+
+		histPost( { at: at } ).then( function ( r ) {
+			if ( ! r || ! r.success ) {
+				btn.disabled = false;
+				return;
+			}
+
+			commit();
+
+			Object.keys( r.data.thumbs || {} ).forEach( function ( k ) {
+				state.thumbs[ k ] = r.data.thumbs[ k ];
+			} );
+
+			var ids = ( r.data.names && r.data.names.ids ) || {};
+
+			Object.keys( ids ).forEach( function ( k ) {
+				state.names[ k ] = ids[ k ];
+			} );
+
+			// Opening a version is one step: Ctrl+Z goes back to what was here.
+			hist.back.push( hist.last );
+			hist.fwd = [];
+			restore( JSON.stringify( r.data.sections || [] ) );
+			closeHistory();
+			setStatus( T.histLoaded, 'ok' );
+		} ).catch( function () {
+			btn.disabled = false;
+		} );
+	}
+
+	function openHistory() {
+		closeHistory();
+
+		var list = el( 'div', { 'class': 'ocbe-hist__list' }, [ el( 'p', { 'class': 'ocbe-hist__wait', text: '…' } ) ] );
+
+		els.hist = el( 'div', {
+			'class': 'ocbe-hist',
+			onclick: function ( e ) {
+				if ( e.target === els.hist ) {
+					closeHistory();
+				}
+			}
+		}, [
+			el( 'div', { 'class': 'ocbe-hist__box', role: 'dialog', 'aria-modal': 'true', 'aria-label': T.history }, [
+				el( 'div', { 'class': 'ocbe-hist__head' }, [
+					el( 'h2', { text: T.history } ),
+					el( 'button', {
+						type: 'button',
+						'class': 'ocbe-hist__x',
+						'aria-label': T.close,
+						html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+						onclick: closeHistory
+					} )
+				] ),
+				el( 'p', { 'class': 'ocbe-hist__hint', text: T.histHint } ),
+				list
+			] )
+		] );
+
+		document.getElementById( 'oc-blocks-root' ).appendChild( els.hist );
+		document.addEventListener( 'keydown', histKey );
+
+		histPost().then( function ( r ) {
+			list.innerHTML = '';
+
+			var rows = ( r && r.success && r.data.list ) || [];
+
+			if ( ! rows.length ) {
+				list.appendChild( el( 'p', { 'class': 'ocbe-hist__wait', text: T.histEmpty } ) );
+				return;
+			}
+
+			rows.forEach( function ( v, i ) {
+				var btn = el( 'button', { type: 'button', 'class': 'ocbe-hist__open', text: T.histOpen } );
+
+				btn.addEventListener( 'click', function () {
+					openVersion( v.at, btn );
+				} );
+
+				list.appendChild( el( 'div', { 'class': 'ocbe-hist__row' }, [
+					el( 'div', { 'class': 'ocbe-hist__meta' }, [
+						el( 'b', { text: v.when } ),
+						0 === i ? el( 'span', { 'class': 'ocbe-hist__now', text: T.histNow } ) : null,
+						el( 'small', { text: [ v.ago, v.who ].filter( Boolean ).join( ' · ' ) } ),
+						el( 'small', { 'class': 'ocbe-hist__what', text: v.what || T.histNone } )
+					] ),
+					btn
+				] ) );
+			} );
+		} ).catch( function () {
+			list.innerHTML = '';
+			list.appendChild( el( 'p', { 'class': 'ocbe-hist__wait', text: T.failed } ) );
+		} );
 	}
 
 	function setStatus( text, tone ) {
@@ -238,6 +497,10 @@
 	function frameLoaded( frame ) {
 		var keep = Number( frame.dataset.keep || 0 );
 
+		try {
+			frame.contentDocument.addEventListener( 'keydown', onKey );
+		} catch ( e ) {}
+
 		if ( keep ) {
 			try {
 				frame.contentWindow.scrollTo( 0, keep );
@@ -317,7 +580,9 @@
 					return;
 				}
 
+				commit();
 				state.sections = r.data.sections;
+				hist.last = JSON.stringify( state.sections );
 				state.dirty = false;
 				setStatus( r.data.note || T.saved, 'ok' );
 				paintRail();
@@ -2173,6 +2438,33 @@
 			] );
 		}
 
+		els.undo = el( 'button', {
+			type: 'button',
+			'class': 'ocbe-dev__b ocbe-undo__b',
+			'aria-label': T.undo,
+			title: T.undo,
+			disabled: 'disabled',
+			html: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+			onclick: undo
+		} );
+		els.redo = el( 'button', {
+			type: 'button',
+			'class': 'ocbe-dev__b ocbe-undo__b',
+			'aria-label': T.redo,
+			title: T.redo,
+			disabled: 'disabled',
+			html: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
+			onclick: redo
+		} );
+		els.histBtn = el( 'button', {
+			type: 'button',
+			'class': 'ocbe-dev__b',
+			'aria-label': T.history,
+			title: T.history,
+			html: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 7.5V12l3 2"/></svg>',
+			onclick: openHistory
+		} );
+
 		var header = el( 'header', { 'class': 'ocbe-top' }, [
 			el( 'a', {
 				'class': 'ocbe-top__back',
@@ -2183,6 +2475,7 @@
 			layout,
 			el( 'span', { 'class': 'ocbe-dev' }, els.deviceBtns.concat( [ zenBtn ] ) ),
 			el( 'span', { 'class': 'ocbe-top__end' }, [
+				el( 'span', { 'class': 'ocbe-dev ocbe-undo' }, [ els.undo, els.redo, els.histBtn ] ),
 				els.status,
 				el( 'a', { 'class': 'ocbe-top__view', href: D.view, target: '_blank', text: T.view } ),
 				el( 'button', { type: 'button', 'class': 'ocbe-top__save', text: T.save, onclick: save } )

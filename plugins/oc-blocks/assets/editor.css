@@ -905,3 +905,98 @@ html[dir="ltr"] .ocbe-switch input:checked + i::after { transform: translateX(16
 }
 
 .ocbe-shell__same:hover { color: #135e96; }
+
+/* ---------- undo, redo and the saved versions ---------- */
+
+.ocbe-undo { margin-inline: 0; }
+.ocbe-dev__b:disabled { opacity: .35; cursor: default; }
+.ocbe-dev__b:not(:disabled):hover { color: #111; }
+
+.ocbe-hist {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: grid;
+	place-items: center;
+	padding: 24px;
+	background: rgb(0 0 0 / 40%);
+}
+
+.ocbe-hist__box {
+	display: flex;
+	flex-direction: column;
+	inline-size: min(560px, 100%);
+	max-block-size: min(640px, 100%);
+	background: #fff;
+	border-radius: 14px;
+	box-shadow: 0 24px 60px -12px rgb(0 0 0 / 35%);
+	overflow: hidden;
+}
+
+.ocbe-hist__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 16px 20px 4px;
+}
+
+.ocbe-hist__head h2 { margin: 0; font-size: 16px; }
+
+.ocbe-hist__x {
+	display: grid;
+	place-items: center;
+	inline-size: 32px;
+	block-size: 32px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: #555;
+	cursor: pointer;
+}
+
+.ocbe-hist__x:hover { background: #f0f0f1; color: #111; }
+
+.ocbe-hist__hint { margin: 0; padding: 0 20px 12px; color: #646970; line-height: 1.5; }
+
+.ocbe-hist__list { overflow: auto; padding: 0 12px 12px; }
+
+.ocbe-hist__wait { margin: 0; padding: 16px 8px; color: #646970; }
+
+.ocbe-hist__row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 8px;
+	border-block-start: 1px solid #f0f0f1;
+}
+
+.ocbe-hist__meta { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-inline-size: 0; }
+.ocbe-hist__meta b { font-weight: 600; }
+.ocbe-hist__meta small { flex-basis: 100%; color: #646970; }
+.ocbe-hist__what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ocbe-hist__now {
+	padding: 1px 8px;
+	border-radius: 99px;
+	background: #e7f5ec;
+	color: #1a7a3c;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.ocbe-hist__open {
+	padding: 7px 16px;
+	border: 1px solid #1c1c1c;
+	border-radius: 8px;
+	background: #fff;
+	color: #1c1c1c;
+	font-weight: 600;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.ocbe-hist__open:hover { background: #1c1c1c; color: #fff; }
+.ocbe-hist__open:disabled { opacity: .5; cursor: default; }
+
+/* Back points the way the page reads. */
+.rtl .ocbe-undo__b svg { transform: scaleX(-1); }

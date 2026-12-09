@@ -514,6 +514,18 @@ final class Registry {
 						'def'     => 'light',
 						'group'   => 'design',
 					),
+					'hl'       => array(
+						'type'    => 'seg',
+						'label'   => __( 'The slides\' headings are', 'oc-blocks' ),
+						'hint'    => __( 'For search engines. A banner\'s words are a call, not the page\'s title: an H2, or plain words when the page already has its headings.', 'oc-blocks' ),
+						'choices' => array(
+							'h2' => 'H2',
+							'h3' => 'H3',
+							'p'  => __( 'Plain words', 'oc-blocks' ),
+						),
+						'def'     => 'h2',
+						'group'   => 'design',
+					),
 					'shade'    => array(
 						'type'  => 'range',
 						'label' => __( 'Darken the picture (%)', 'oc-blocks' ),
@@ -2265,12 +2277,68 @@ final class Registry {
 			),
 		);
 
+		// Every section with a heading of its own says what that heading is
+		// to a search engine — H2 unless chosen otherwise, H1 for the page
+		// whose template prints no title (the full-width one), so the page
+		// still has its one main heading. The banner has its own choice,
+		// without H1.
+		foreach ( $types as $key => $type ) {
+			if ( ! isset( $type['fields']['heading'] ) || isset( $type['fields']['hl'] ) ) {
+				continue;
+			}
+
+			$fields = array();
+
+			foreach ( $type['fields'] as $name => $field ) {
+				$fields[ $name ] = $field;
+
+				if ( 'heading' === $name ) {
+					$fields['hl'] = self::heading_level_field();
+				}
+			}
+
+			$types[ $key ]['fields'] = $fields;
+		}
+
 		/**
 		 * Section types a page may hold.
 		 *
 		 * @param array<string,array<string,mixed>> $types Types.
 		 */
 		return (array) apply_filters( 'oc_blocks_types', $types );
+	}
+
+	/**
+	 * The heading level a section's heading is printed at.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function heading_level_field(): array {
+		return array(
+			'type'    => 'seg',
+			'label'   => __( 'Heading level', 'oc-blocks' ),
+			'hint'    => __( 'For search engines. A page has one H1 — its main heading; the sections under it are H2, and what sits inside them H3.', 'oc-blocks' ),
+			'choices' => array(
+				'h1' => 'H1',
+				'h2' => 'H2',
+				'h3' => 'H3',
+			),
+			'def'     => 'h2',
+		);
+	}
+
+	/**
+	 * The tag a section's heading is printed with: one of its choices, or
+	 * the default when the section was saved before it had any.
+	 *
+	 * @param array<string,mixed> $s       Section.
+	 * @param string[]            $allowed Tags allowed here.
+	 * @param string              $def     Default.
+	 */
+	public static function heading_tag( array $s, array $allowed = array( 'h1', 'h2', 'h3' ), string $def = 'h2' ): string {
+		$tag = strtolower( (string) ( $s['hl'] ?? '' ) );
+
+		return in_array( $tag, $allowed, true ) ? $tag : $def;
 	}
 
 	/**

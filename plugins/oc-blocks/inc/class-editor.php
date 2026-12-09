@@ -22,6 +22,18 @@ defined( 'ABSPATH' ) || exit;
 final class Editor {
 
 	/**
+	 * A page's saved versions live in an option of their own, read only by
+	 * the composer's history: kept beside the page's meta they would ride
+	 * along with every visit to the page, a few hundred kilobytes each time.
+	 */
+	public const HISTORY = 'oc_blocks_history_';
+
+	/**
+	 * How many saved versions a page keeps.
+	 */
+	public const KEEP = 30;
+
+	/**
 	 * Hook in.
 	 */
 	public function register(): void {
@@ -40,6 +52,8 @@ final class Editor {
 		add_action( 'wp_ajax_oc_blocks_draft', array( $this, 'ajax_draft' ) );
 		add_action( 'wp_ajax_oc_blocks_search', array( $this, 'ajax_search' ) );
 		add_action( 'wp_ajax_oc_blocks_cat_image', array( $this, 'ajax_cat_image' ) );
+		add_action( 'wp_ajax_oc_blocks_history', array( $this, 'ajax_history' ) );
+		add_action( 'deleted_post', array( __CLASS__, 'forget_history' ) );
 	}
 
 	/**
@@ -234,6 +248,16 @@ final class Editor {
 					'noHits'       => __( 'Nothing found.', 'oc-blocks' ),
 					'productSwap'  => __( 'Type to choose another product…', 'oc-blocks' ),
 					'buy'          => __( 'Buy now', 'oc-blocks' ),
+					'undo'         => __( 'Undo (Ctrl+Z)', 'oc-blocks' ),
+					'redo'         => __( 'Redo (Ctrl+Shift+Z)', 'oc-blocks' ),
+					'history'      => __( 'Saved versions', 'oc-blocks' ),
+					'histHint'     => __( 'Opening a version loads it into the composer and the preview. The site does not change until you press Save, and Ctrl+Z takes you back.', 'oc-blocks' ),
+					'histEmpty'    => __( 'No saved versions yet. From now on every save is kept here (the last 30).', 'oc-blocks' ),
+					'histNow'      => __( 'On the site now', 'oc-blocks' ),
+					'histOpen'     => __( 'Open', 'oc-blocks' ),
+					'histLoaded'   => __( 'Version opened — not saved yet', 'oc-blocks' ),
+					'histNone'     => __( 'Empty page', 'oc-blocks' ),
+					'close'        => __( 'Close', 'oc-blocks' ),
 				),
 			)
 		);
@@ -461,11 +485,15 @@ final class Editor {
 		$list = json_decode( $raw, true );
 		$list = is_array( $list ) ? Registry::clean( $list ) : array();
 
+		$before = Registry::stored( $page_id );
+
 		if ( empty( $list ) ) {
 			delete_post_meta( $page_id, Registry::META );
 		} else {
 			update_post_meta( $page_id, Registry::META, $list );
 		}
+
+		self::remember( $page_id, $list, $before );
 
 		update_option( 'oc_blocks_ver', (int) get_option( 'oc_blocks_ver', 0 ) + 1, false );
 
@@ -537,6 +565,127 @@ final class Editor {
 		}
 
 		return $note;
+	}
+
+	/**
+	 * A page's saved versions, newest first: when (unix time; 0 for the page
+	 * as it stood before history began), who (user id) and the sections.
+	 *
+	 * @param int $page_id Page.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function history( int $page_id ): array {
+		$raw = get_option( self::HISTORY . $page_id, array() );
+
+		return is_array( $raw ) ? array_values( array_filter( $raw, 'is_array' ) ) : array();
+	}
+
+	/**
+	 * Keep a save in the page's history. The first save after history began
+	 * also keeps the page as it stood, so there is somewhere to go back to.
+	 * A save that changed nothing adds nothing.
+	 *
+	 * @param int                     $page_id Page.
+	 * @param array<int|string,mixed> $now     The sections saved.
+	 * @param array<int|string,mixed> $before  The sections the save replaced.
+	 */
+	private static function remember( int $page_id, array $now, array $before ): void {
+		$list = self::history( $page_id );
+
+		if ( empty( $list ) && ! empty( $before ) ) {
+			$list[] = array(
+				't' => 0,
+				'u' => 0,
+				's' => $before,
+			);
+		}
+
+		if ( ! empty( $list ) && ( $list[0]['s'] ?? null ) === $now ) {
+			return;
+		}
+
+		array_unshift(
+			$list,
+			array(
+				't' => time(),
+				'u' => get_current_user_id(),
+				's' => $now,
+			)
+		);
+
+		update_option( self::HISTORY . $page_id, array_slice( $list, 0, self::KEEP ), false );
+	}
+
+	/**
+	 * A page that is gone takes its history with it.
+	 *
+	 * @param int $post_id Post.
+	 */
+	public static function forget_history( $post_id ): void {
+		delete_option( self::HISTORY . absint( $post_id ) );
+	}
+
+	/**
+	 * The composer's history: the list of saved versions, or one of them
+	 * with what the composer needs to show its pictures and names.
+	 */
+	public function ajax_history(): void {
+		check_ajax_referer( 'oc_blocks', 'nonce' );
+
+		$page_id = isset( $_POST['page'] ) ? absint( $_POST['page'] ) : 0;
+
+		if ( ! $page_id || ! current_user_can( 'edit_post', $page_id ) ) {
+			wp_send_json_error( array(), 403 );
+		}
+
+		$list = self::history( $page_id );
+
+		if ( isset( $_POST['at'] ) ) {
+			$at = absint( $_POST['at'] );
+
+			if ( ! isset( $list[ $at ] ) ) {
+				wp_send_json_error( array(), 404 );
+			}
+
+			$sections = Registry::ensure_uids( (array) $list[ $at ]['s'] );
+
+			wp_send_json_success(
+				array(
+					'sections' => $sections,
+					'thumbs'   => self::thumbs( $sections ),
+					'names'    => self::names( $sections ),
+				)
+			);
+		}
+
+		$types = Registry::types();
+		$out   = array();
+		$fmt   = get_option( 'date_format' ) . ' · ' . get_option( 'time_format' );
+
+		foreach ( $list as $at => $one ) {
+			$when = absint( $one['t'] ?? 0 );
+			$user = absint( $one['u'] ?? 0 ) > 0 ? get_userdata( absint( $one['u'] ) ) : false;
+			$what = array();
+
+			foreach ( (array) ( $one['s'] ?? array() ) as $section ) {
+				$type = is_array( $section ) ? (string) ( $section['type'] ?? '' ) : '';
+
+				if ( isset( $types[ $type ]['label'] ) ) {
+					$what[] = (string) $types[ $type ]['label'];
+				}
+			}
+
+			$out[] = array(
+				'at'   => $at,
+				'when' => $when > 0 ? wp_date( $fmt, $when ) : __( 'Before the history began', 'oc-blocks' ),
+				/* translators: %s: a span of time, e.g. "5 minutes". */
+				'ago'  => $when > 0 ? sprintf( __( '%s ago', 'oc-blocks' ), human_time_diff( $when ) ) : '',
+				'who'  => $user ? (string) $user->display_name : '',
+				'what' => implode( ' · ', $what ),
+			);
+		}
+
+		wp_send_json_success( array( 'list' => $out ) );
 	}
 
 	/**

@@ -2437,3 +2437,54 @@ msgstr "אריחי תמונות"
 
 msgid "Pictures that lead somewhere — a grid, a bento, an accordion — each with words and a button."
 msgstr "תמונות שמובילות למקום — גריד, בנטו, אקורדיון — כל אחת עם טקסט וכפתור."
+
+msgid "The theme's home page"
+msgstr "עמוד הבית של התבנית"
+
+msgid "The slides' headings are"
+msgstr "כותרות השקופיות הן"
+
+msgid "For search engines. A banner's words are a call, not the page's title: an H2, or plain words when the page already has its headings."
+msgstr "בשביל מנועי החיפוש. הטקסט בבאנר הוא קריאה לפעולה, לא הכותרת של העמוד: H2, או טקסט רגיל כשלעמוד כבר יש כותרות."
+
+msgid "Plain words"
+msgstr "טקסט רגיל"
+
+msgid "Heading level"
+msgstr "רמת הכותרת"
+
+msgid "For search engines. A page has one H1 — its main heading; the sections under it are H2, and what sits inside them H3."
+msgstr "בשביל מנועי החיפוש. לכל עמוד יש H1 אחד, הכותרת הראשית שלו. הסקשנים שמתחתיה הם H2, ומה שבתוכם H3."
+
+msgid "Before the history began"
+msgstr "לפני שההיסטוריה התחילה"
+
+msgid "%s ago"
+msgstr "לפני %s"
+
+msgid "Undo (Ctrl+Z)"
+msgstr "ביטול (Ctrl+Z)"
+
+msgid "Redo (Ctrl+Shift+Z)"
+msgstr "ביצוע מחדש (Ctrl+Shift+Z)"
+
+msgid "Saved versions"
+msgstr "גרסאות שמורות"
+
+msgid "Opening a version loads it into the composer and the preview. The site does not change until you press Save, and Ctrl+Z takes you back."
+msgstr "פתיחת גרסה טוענת אותה לעורך ולתצוגה המקדימה. האתר לא משתנה עד שלוחצים „שמירה”, ו-Ctrl+Z מחזיר אחורה."
+
+msgid "No saved versions yet. From now on every save is kept here (the last 30)."
+msgstr "עדיין אין גרסאות שמורות. מעכשיו כל שמירה נשמרת כאן (30 האחרונות)."
+
+msgid "On the site now"
+msgstr "באתר עכשיו"
+
+msgid "Open"
+msgstr "פתיחה"
+
+msgid "Version opened — not saved yet"
+msgstr "הגרסה נפתחה, עדיין לא נשמרה"
+
+msgid "Empty page"
+msgstr "עמוד ריק"
