@@ -41,6 +41,14 @@ final class Gate {
 	private bool $is_login_request = false;
 
 	/**
+	 * The real REQUEST_URI of a login request, kept while the URI is
+	 * neutralised and put back before wp-login.php runs.
+	 *
+	 * @var string
+	 */
+	private string $original_uri = '';
+
+	/**
 	 * Store the private slug.
 	 *
 	 * @param string $slug Private login slug.
@@ -105,7 +113,9 @@ final class Gate {
 			$this->is_login_request = true;
 
 			// Stop WordPress resolving /ocadmin as a page and 404ing it before
-			// we get a chance to serve the login screen.
+			// we get a chance to serve the login screen. handle() puts the
+			// real URI back before wp-login.php runs.
+			$this->original_uri     = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- stored and restored verbatim, never output.
 			$_SERVER['REQUEST_URI'] = '/' . str_repeat( '-/', 8 );
 			$pagenow                = 'wp-login.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- required to serve the login screen from another path.
 
@@ -124,6 +134,15 @@ final class Gate {
 	 */
 	public function handle(): void {
 		if ( $this->is_login_request ) {
+			// wp-login.php builds paths from REQUEST_URI: the password reset
+			// sets its key cookie on that path and redirects to it. With the
+			// neutralised URI a reset link landed on /-/-/-/-/-/-/-/-/ and a
+			// 404. Nothing routes the request after this point, so the real
+			// URI is safe to restore.
+			if ( '' !== $this->original_uri ) {
+				$_SERVER['REQUEST_URI'] = $this->original_uri;
+			}
+
 			require_once ABSPATH . 'wp-login.php';
 			exit;
 		}
