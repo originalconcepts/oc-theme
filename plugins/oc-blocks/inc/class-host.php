@@ -273,11 +273,52 @@ final class Host {
 	 */
 	public function deliz_count_fragment( $fragments ): array {
 		$fragments = (array) $fragments;
-		$count     = function_exists( 'WC' ) && WC()->cart ? (int) WC()->cart->get_cart_contents_count() : 0;
 
-		$fragments['.ocb-dz-cartbtn__n'] = '<span class="ocb-dz-cartbtn__n"' . ( $count > 0 ? '' : ' hidden' ) . '>' . esc_html( (string) $count ) . '</span>';
+		$fragments['.ocb-dz-cartbtn__n'] = self::cart_count_html();
+		$fragments['.ocb-dz-cartbtn__t'] = self::cart_total_html();
 
 		return $fragments;
+	}
+
+	/**
+	 * How many lines the cart has — products, not units. A product sold by
+	 * weight sits in the cart as 0.4 (kg), and a sum of quantities, cut to a
+	 * whole number, said 0 for a cart that held it. A bundle's own items
+	 * ride inside their bundle's line and are not counted again.
+	 */
+	public static function cart_lines(): int {
+		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+			return 0;
+		}
+
+		$lines = 0;
+
+		foreach ( WC()->cart->get_cart() as $item ) {
+			if ( empty( $item['bundled_by'] ) && empty( $item['composite_parent'] ) ) {
+				++$lines;
+			}
+		}
+
+		return $lines;
+	}
+
+	/**
+	 * The badge with the cart's line count (hidden while the cart is empty).
+	 */
+	private static function cart_count_html(): string {
+		$lines = self::cart_lines();
+
+		return '<span class="ocb-dz-cartbtn__n"' . ( $lines > 0 ? '' : ' hidden' ) . '>' . esc_html( (string) $lines ) . '</span>';
+	}
+
+	/**
+	 * The cart's total — the products, before delivery — in small letters
+	 * under the button's words (hidden while the cart is empty).
+	 */
+	private static function cart_total_html(): string {
+		$total = function_exists( 'WC' ) && WC()->cart && ! WC()->cart->is_empty() ? (string) WC()->cart->get_cart_subtotal() : '';
+
+		return '<span class="ocb-dz-cartbtn__t"' . ( '' === $total ? ' hidden' : '' ) . '>' . wp_kses_post( $total ) . '</span>';
 	}
 
 	/**
@@ -467,11 +508,13 @@ final class Host {
 	 * the sign-in button. Shown on a wide screen where the cart is closed.
 	 */
 	public function deliz_header_cart(): void {
-		$count = function_exists( 'WC' ) && WC()->cart ? (int) WC()->cart->get_cart_contents_count() : 0;
 		?>
 		<button type="button" class="ocb-dz-cartbtn" data-ocb-dz-cart aria-expanded="false" aria-controls="ed-float-cart">
-			<span><?php esc_html_e( 'My cart', 'oc-blocks' ); ?></span>
-			<span class="ocb-dz-cartbtn__n"<?php echo $count > 0 ? '' : ' hidden'; ?>><?php echo esc_html( (string) $count ); ?></span>
+			<span class="ocb-dz-cartbtn__w">
+				<span><?php esc_html_e( 'My cart', 'oc-blocks' ); ?></span>
+				<?php echo self::cart_total_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped. ?>
+			</span>
+			<?php echo self::cart_count_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped. ?>
 		</button>
 		<?php
 	}
@@ -501,12 +544,12 @@ final class Host {
 			return;
 		}
 
-		$count = function_exists( 'WC' ) && WC()->cart ? (int) WC()->cart->get_cart_contents_count() : 0;
 		?>
 		<div class="ocb-dz-backdrop" data-ocb-dz-cart></div>
 		<button type="button" class="ocb-dz-cartfab" data-ocb-dz-cart aria-expanded="false" aria-controls="ed-float-cart" aria-label="<?php esc_attr_e( 'My cart', 'oc-blocks' ); ?>">
 			<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18l-1.7 9.2a2 2 0 0 1-2 1.8H6.7a2 2 0 0 1-2-1.8L3 9zM8 9l3-5M16 9l-3-5"/></svg>
-			<span class="ocb-dz-cartbtn__n"<?php echo $count > 0 ? '' : ' hidden'; ?>><?php echo esc_html( (string) $count ); ?></span>
+			<?php echo self::cart_total_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped. ?>
+			<?php echo self::cart_count_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped. ?>
 		</button>
 		<?php
 

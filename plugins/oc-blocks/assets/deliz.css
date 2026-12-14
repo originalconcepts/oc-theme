@@ -70,7 +70,24 @@ body.ocb-host-other .ocb-hero__cta:not(.ocb-hero__cta--ghost):hover {
 		justify-content: center;
 	}
 
-	.ocb-dz-cartbtn__n[hidden] { display: none; }
+	.ocb-dz-cartbtn__n[hidden],
+	.ocb-dz-cartbtn__t[hidden] { display: none; }
+
+	/* The words and, under them, the cart's total in small letters — two
+	   lines inside the same 48px, so the button does not grow. */
+	.ocb-dz-cartbtn__w {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 3px;
+		line-height: 1.1;
+	}
+
+	.ocb-dz-cartbtn__t {
+		font-size: 12px;
+		font-weight: 500;
+		opacity: .85;
+	}
 
 	/* With the cart gone from the side, the header spans the whole row: the
 	   buttons stand at its left end (Deliz keeps the cart column's width free). */
@@ -104,6 +121,22 @@ body.ocb-host-other .ocb-hero__cta:not(.ocb-hero__cta--ghost):hover {
 	}
 
 	body.ocb-cart-closed.ocb-cart-float .ocb-dz-cartfab { opacity: 1; visibility: visible; transform: none; }
+
+	/* The round button: the total under the icon, in the same 56px. */
+	body.ocb-cart-closed .ocb-dz-cartfab { flex-direction: column; gap: 1px; }
+
+	.ocb-dz-cartfab:has(.ocb-dz-cartbtn__t:not([hidden])) svg { inline-size: 22px; block-size: 22px; }
+
+	.ocb-dz-cartfab .ocb-dz-cartbtn__t {
+		max-inline-size: 52px;
+		overflow: hidden;
+		font-size: 10px;
+		font-weight: 600;
+		line-height: 1.1;
+		letter-spacing: -.02em;
+		white-space: nowrap;
+		opacity: 1;
+	}
 
 	.ocb-dz-cartfab .ocb-dz-cartbtn__n {
 		position: absolute;
