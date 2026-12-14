@@ -52,6 +52,7 @@ require_once OC_BLOCKS_DIR . 'inc/class-preview.php';
 require_once OC_BLOCKS_DIR . 'inc/class-newsletter.php';
 require_once OC_BLOCKS_DIR . 'inc/class-leads.php';
 require_once OC_BLOCKS_DIR . 'inc/class-branches.php';
+require_once OC_BLOCKS_DIR . 'inc/class-pick.php';
 require_once OC_BLOCKS_DIR . 'inc/class-host.php';
 require_once OC_BLOCKS_DIR . 'inc/class-updater.php';
 
@@ -68,6 +69,7 @@ add_action(
 ( new OC\Blocks\Newsletter() )->register();
 ( new OC\Blocks\Leads() )->register();
 ( new OC\Blocks\Branches() )->register();
+( new OC\Blocks\Pick() )->register();
 
 // On a theme that is not OC's: width, colours, the full-width template,
 // and an update channel of its own. Both stay silent under the OC theme.

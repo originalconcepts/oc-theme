@@ -2248,7 +2248,13 @@ final class Render {
 						. '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10.5 21a2 2 0 0 0 3 0"/></svg>'
 						. '</a>';
 				} else {
+					// A product with sizes opens the quick pick right here (any
+					// theme but OC's, whose own panel answers the button); the
+					// product page stays the link's own way for anything else.
+					$pick = ! $simple && $product->is_type( 'variable' ) && Pick::on();
+
 					$add = '<a class="ocb-look__cadd add_to_cart_button' . ( $simple ? ' ajax_add_to_cart' : ' product_type_variable' ) . $shape . '"'
+						. ( $pick ? ' data-ocb-pick="1"' : '' )
 						. ' href="' . esc_url( $simple ? '?add-to-cart=' . $product->get_id() : (string) $product->get_permalink() ) . '"'
 						. ' data-quantity="1" data-product_id="' . absint( $product->get_id() ) . '" rel="nofollow" aria-label="' . esc_attr__( 'Add to cart', 'oc-blocks' ) . '">'
 						. ( $plus
@@ -3817,6 +3823,18 @@ final class Render {
 			'OCB',
 			array(
 				'ajax'  => admin_url( 'admin-ajax.php' ),
+				'wc'    => class_exists( 'WC_AJAX' ) ? \WC_AJAX::get_endpoint( '%%endpoint%%' ) : '',
+				'pick'  => array(
+					/* translators: %s: an option's name, e.g. Size. */
+					'choose' => __( 'Choose %s', 'oc-blocks' ),
+					'add'    => __( 'Add to cart', 'oc-blocks' ),
+					'added'  => __( 'Added to the cart', 'oc-blocks' ),
+					'out'    => __( 'Sold out', 'oc-blocks' ),
+					'close'  => __( 'Close', 'oc-blocks' ),
+					'more'   => __( 'To the product page', 'oc-blocks' ),
+					'fail'   => __( 'Could not add it to the cart.', 'oc-blocks' ),
+					'none'   => __( 'This option is no longer available.', 'oc-blocks' ),
+				),
 				'pause' => array(
 					'mp' => __( 'Stop the movement', 'oc-blocks' ),
 					'mg' => __( 'Resume the movement', 'oc-blocks' ),

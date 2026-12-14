@@ -1732,6 +1732,361 @@
 		show( 0 );
 	} );
 
+	/* ---------- quick pick: a size chosen and added where the product stands ----------
+	 * Shop the Look's add button on a product with sizes (data-ocb-pick, on
+	 * any theme but OC's): a window with the product's options, what has sold
+	 * out struck through, fetched the moment it opens — a cached page never
+	 * offers a size that went this morning. One option (a size): a tap adds.
+	 * Several: choose each, then add. The cart's fragments come back the way
+	 * WooCommerce's own add sends them, and the page hears added_to_cart.
+	 */
+	( function () {
+		var O = window.OCB || {};
+		var T = O.pick || {};
+		var box = null;
+		var from = null;
+		var state = null;
+
+		if ( ! O.wc ) {
+			return;
+		}
+
+		function endpoint( name ) {
+			return O.wc.replace( '%%endpoint%%', name );
+		}
+
+		function post( name, data ) {
+			var body = new FormData();
+
+			Object.keys( data ).forEach( function ( k ) {
+				if ( data[ k ] && 'object' === typeof data[ k ] ) {
+					Object.keys( data[ k ] ).forEach( function ( kk ) {
+						body.append( k + '[' + kk + ']', data[ k ][ kk ] );
+					} );
+				} else {
+					body.append( k, data[ k ] );
+				}
+			} );
+
+			return fetch( endpoint( name ), { method: 'POST', body: body, credentials: 'same-origin' } ).then( function ( r ) {
+				return r.json();
+			} );
+		}
+
+		function el( tag, cls, text ) {
+			var n = document.createElement( tag );
+
+			if ( cls ) {
+				n.className = cls;
+			}
+
+			if ( text ) {
+				n.textContent = text;
+			}
+
+			return n;
+		}
+
+		function build() {
+			box = el( 'div', 'ocb-pick' );
+			box.hidden = true;
+			box.setAttribute( 'role', 'dialog' );
+			box.setAttribute( 'aria-modal', 'true' );
+			box.innerHTML = '<div class="ocb-pick__back"></div>'
+				+ '<div class="ocb-pick__box">'
+				+ '<button type="button" class="ocb-pick__x"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
+				+ '<div class="ocb-pick__head"><img class="ocb-pick__img" alt=""><div><b class="ocb-pick__name"></b><span class="ocb-pick__price"></span></div></div>'
+				+ '<div class="ocb-pick__rows"></div>'
+				+ '<p class="ocb-pick__msg" aria-live="polite"></p>'
+				+ '<button type="button" class="ocb-pick__add ocb-btn ocb-btn--theme"></button>'
+				+ '<a class="ocb-pick__more"></a>'
+				+ '</div>';
+			box.querySelector( '.ocb-pick__x' ).setAttribute( 'aria-label', T.close || 'Close' );
+			box.querySelector( '.ocb-pick__add' ).textContent = T.add || 'Add to cart';
+			box.querySelector( '.ocb-pick__more' ).textContent = T.more || '';
+			document.body.appendChild( box );
+
+			box.querySelector( '.ocb-pick__back' ).addEventListener( 'click', close );
+			box.querySelector( '.ocb-pick__x' ).addEventListener( 'click', close );
+			box.querySelector( '.ocb-pick__add' ).addEventListener( 'click', add );
+			box.addEventListener( 'keydown', function ( e ) {
+				if ( 'Escape' === e.key ) {
+					close();
+				}
+			} );
+		}
+
+		function close() {
+			if ( ! box || box.hidden ) {
+				return;
+			}
+
+			box.classList.remove( 'is-on' );
+			box.hidden = true;
+			document.documentElement.classList.remove( 'ocb-pick-open' );
+			state = null;
+
+			if ( from ) {
+				from.focus();
+			}
+		}
+
+		// Does a variation fit what is chosen (an "any" value fits anything)?
+		function fits( v, chosen ) {
+			return Object.keys( chosen ).every( function ( k ) {
+				var a = v.a[ k ];
+				return ! chosen[ k ] || ! a || a === chosen[ k ];
+			} );
+		}
+
+		// The variation that is exactly what is chosen, or null.
+		function match() {
+			var full = state.d.attrs.every( function ( at ) {
+				return !! state.chosen[ at.key ];
+			} );
+
+			if ( ! full ) {
+				return null;
+			}
+
+			return state.d.vars.filter( function ( v ) {
+				return v.in && fits( v, state.chosen );
+			} )[ 0 ] || null;
+		}
+
+		function paint() {
+			var d = state.d;
+			var rows = box.querySelector( '.ocb-pick__rows' );
+			var single = 1 === d.attrs.length;
+
+			rows.innerHTML = '';
+
+			d.attrs.forEach( function ( at ) {
+				var row = el( 'div', 'ocb-pick__row' );
+				var head = el( 'div', 'ocb-pick__lbl' );
+				var opts = el( 'div', 'ocb-pick__opts' );
+				var picked = '';
+
+				opts.setAttribute( 'role', 'group' );
+				opts.setAttribute( 'aria-label', at.label );
+
+				at.opts.forEach( function ( o ) {
+					var b = el( 'button', 'ocb-pick__opt', o.l );
+					var trial = {};
+
+					Object.keys( state.chosen ).forEach( function ( k ) {
+						trial[ k ] = state.chosen[ k ];
+					} );
+					trial[ at.key ] = o.v;
+
+					// Can this value still be bought, with the others chosen?
+					var can = d.vars.some( function ( v ) {
+						return v.in && fits( v, trial );
+					} );
+
+					b.type = 'button';
+					b.disabled = ! can;
+					b.setAttribute( 'aria-pressed', state.chosen[ at.key ] === o.v ? 'true' : 'false' );
+
+					if ( ! can ) {
+						b.classList.add( 'is-out' );
+						b.setAttribute( 'aria-label', o.l + ' — ' + ( T.out || '' ) );
+					}
+
+					if ( state.chosen[ at.key ] === o.v ) {
+						b.classList.add( 'is-on' );
+						picked = o.l;
+					}
+
+					b.addEventListener( 'click', function () {
+						state.chosen[ at.key ] = o.v;
+						say( '' );
+						paint();
+
+						// One option: the tap is the choice and the add.
+						if ( single ) {
+							add();
+						} else {
+							var next = box.querySelector( '.ocb-pick__opt[aria-pressed="false"]:not([disabled])' );
+
+							if ( next && ! match() ) {
+								next.focus();
+							}
+						}
+					} );
+
+					opts.appendChild( b );
+				} );
+
+				head.textContent = ( T.choose ? T.choose.replace( '%s', at.label ) : at.label ) + ( picked ? ': ' + picked : '' );
+				row.appendChild( head );
+				row.appendChild( opts );
+				rows.appendChild( row );
+			} );
+
+			var hit = match();
+			var addBtn = box.querySelector( '.ocb-pick__add' );
+
+			addBtn.hidden = single;
+			addBtn.disabled = ! hit || state.busy;
+
+			box.querySelector( '.ocb-pick__price' ).innerHTML = hit && hit.p ? hit.p : d.price;
+		}
+
+		function say( text, tone ) {
+			var m = box.querySelector( '.ocb-pick__msg' );
+
+			m.textContent = text;
+			m.className = 'ocb-pick__msg' + ( tone ? ' is-' + tone : '' );
+		}
+
+		// The cart's fragments in place, as WooCommerce's own add does.
+		function fragments( f ) {
+			Object.keys( f || {} ).forEach( function ( sel ) {
+				document.querySelectorAll( sel ).forEach( function ( n ) {
+					var t = document.createElement( 'div' );
+
+					t.innerHTML = f[ sel ];
+
+					if ( t.firstElementChild ) {
+						n.replaceWith( t.firstElementChild );
+					}
+				} );
+			} );
+		}
+
+		function add() {
+			var hit = match();
+
+			if ( ! state || ! hit || state.busy ) {
+				return;
+			}
+
+			var s = state;
+			var attrs = {};
+
+			s.d.attrs.forEach( function ( at ) {
+				attrs[ at.key ] = s.chosen[ at.key ];
+			} );
+
+			s.busy = true;
+			box.classList.add( 'is-busy' );
+			paint();
+
+			post( 'oc_blocks_pick_add', { product: s.d.id, variation: hit.id, attrs: attrs } ).then( function ( r ) {
+				s.busy = false;
+				box.classList.remove( 'is-busy' );
+
+				if ( ! r || r.success === false || ! r.fragments ) {
+					say( ( r && r.data && r.data.msg ) || T.fail || '', 'bad' );
+					if ( state === s ) {
+						paint();
+					}
+					return;
+				}
+
+				fragments( r.fragments );
+				say( '✓ ' + ( T.added || '' ), 'ok' );
+
+				// Everyone listening for an add — the mini cart, measurement,
+				// and the card's own count and tick (which hear jQuery's
+				// event with the button; without jQuery, the plain one).
+				if ( window.jQuery ) {
+					window.jQuery( document.body ).trigger( 'added_to_cart', [ r.fragments, r.cart_hash, window.jQuery( s.btn ) ] );
+				} else {
+					document.dispatchEvent( new CustomEvent( 'oc:added', { detail: { productId: s.btn.getAttribute( 'data-product_id' ) } } ) );
+				}
+
+				setTimeout( function () {
+					if ( state === s ) {
+						close();
+					}
+				}, 900 );
+			} ).catch( function () {
+				s.busy = false;
+				box.classList.remove( 'is-busy' );
+				say( T.fail || '', 'bad' );
+			} );
+		}
+
+		function open( btn ) {
+			if ( ! box ) {
+				build();
+			}
+
+			from = btn;
+			state = { btn: btn, chosen: {}, busy: false, d: null };
+
+			var s = state;
+			var card = btn.closest( '.ocb-look__card' );
+			var img = card && card.querySelector( '.ocb-look__cimg img' );
+			var name = card && card.querySelector( '.ocb-look__cname' );
+
+			// The card's own picture and name, at once; the options follow.
+			box.querySelector( '.ocb-pick__img' ).src = img ? ( img.currentSrc || img.src ) : '';
+			box.querySelector( '.ocb-pick__name' ).textContent = name ? name.textContent : '';
+			box.querySelector( '.ocb-pick__price' ).textContent = '';
+			box.querySelector( '.ocb-pick__rows' ).innerHTML = '<div class="ocb-pick__wait"></div>';
+			box.querySelector( '.ocb-pick__add' ).hidden = true;
+			box.querySelector( '.ocb-pick__more' ).href = btn.getAttribute( 'href' ) || '#';
+			box.setAttribute( 'aria-label', name ? name.textContent : '' );
+			say( '' );
+
+			box.hidden = false;
+			document.documentElement.classList.add( 'ocb-pick-open' );
+			requestAnimationFrame( function () {
+				box.classList.add( 'is-on' );
+			} );
+			box.querySelector( '.ocb-pick__x' ).focus();
+
+			post( 'oc_blocks_pick', { product: btn.getAttribute( 'data-product_id' ) } ).then( function ( r ) {
+				if ( state !== s ) {
+					return;
+				}
+
+				if ( ! r || ! r.success || ! r.data || ! r.data.attrs.length ) {
+					// Nothing to choose here after all: the product page.
+					window.location.href = btn.getAttribute( 'href' );
+					return;
+				}
+
+				s.d = r.data;
+				box.querySelector( '.ocb-pick__name' ).textContent = r.data.name;
+				box.querySelector( '.ocb-pick__more' ).href = r.data.url;
+
+				if ( r.data.img ) {
+					box.querySelector( '.ocb-pick__img' ).src = r.data.img;
+				}
+
+				paint();
+
+				var first = box.querySelector( '.ocb-pick__opt:not([disabled])' );
+
+				if ( first ) {
+					first.focus();
+				} else {
+					say( T.out || '', 'bad' );
+				}
+			} ).catch( function () {
+				if ( state === s ) {
+					window.location.href = btn.getAttribute( 'href' );
+				}
+			} );
+		}
+
+		document.addEventListener( 'click', function ( e ) {
+			var btn = e.target.closest && e.target.closest( '[data-ocb-pick]' );
+
+			if ( ! btn ) {
+				return;
+			}
+
+			e.preventDefault();
+			e.stopPropagation();
+			open( btn );
+		}, true );
+	}() );
+
 	/* ---------- the scrolling story ---------- */
 
 	document.querySelectorAll( '[data-ocb-sc]' ).forEach( function ( sc ) {

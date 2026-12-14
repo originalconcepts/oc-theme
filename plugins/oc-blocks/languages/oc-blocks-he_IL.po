@@ -2551,3 +2551,24 @@ msgstr "שליחת נרשמים ל-webhook"
 
 msgid "Every new signup is also POSTed there as JSON — email, consent, page, time. For a mailing system that takes a webhook, or Make / Zapier in between. Empty: the addresses stay here only."
 msgstr "כל נרשם חדש נשלח לשם גם כ-JSON: מייל, הסכמה, עמוד ושעה. מתאים למערכת דיוור שמקבלת webhook, או דרך Make / Zapier. ריק: הכתובות נשמרות רק כאן."
+
+msgid "Choose %s"
+msgstr "בחירת %s"
+
+msgid "Added to the cart"
+msgstr "נוסף לסל"
+
+msgid "Sold out"
+msgstr "אזל מהמלאי"
+
+msgid "To the product page"
+msgstr "לעמוד המוצר"
+
+msgid "Could not add it to the cart."
+msgstr "לא הצלחנו להוסיף לסל."
+
+msgid "This option is no longer available."
+msgstr "האפשרות הזו כבר לא זמינה."
+
+msgid "Choose every option first."
+msgstr "צריך לבחור קודם את כל האפשרויות."
