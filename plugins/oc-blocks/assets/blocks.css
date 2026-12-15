@@ -1963,7 +1963,13 @@ li.oc-block--slider:has(.oc-shelf-load--viewed[data-oc-shelf]) { display: none; 
 
 /* ---------- quick pick (Shop the Look, any theme but OC's) ---------- */
 
-.ocb-pick { position: fixed; inset: 0; z-index: 100050; display: grid; place-items: center; padding: 16px; }
+.ocb-pick { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; padding: 16px; }
+
+/* The host theme's paint stays out of the window: a theme may lay a layer
+   over every button (a ::before fill that grows on hover) — on one shop it
+   covered the sizes and the close button with black. */
+.ocb-pick button::before,
+.ocb-pick button::after { content: none !important; display: none !important; }
 .ocb-pick[hidden] { display: none; }
 .ocb-pick__back { position: absolute; inset: 0; background: rgb(0 0 0 / 45%); opacity: 0; transition: opacity .2s ease; }
 
@@ -1974,10 +1980,10 @@ li.oc-block--slider:has(.oc-shelf-load--viewed[data-oc-shelf]) { display: none; 
 	inline-size: min(400px, 100%);
 	max-block-size: calc(100dvh - 32px);
 	overflow: auto;
-	padding: 22px 20px 18px;
-	border-radius: max(var(--oc-radius, 12px), 12px);
-	background: var(--oc-surface, #fff);
-	color: var(--oc-ink, #1c1c1c);
+	padding: 24px 22px 18px;
+	border-radius: 24px;
+	background: #fff;
+	color: #111;
 	box-shadow: 0 24px 60px -12px rgb(0 0 0 / 35%);
 	opacity: 0;
 	transform: translateY(10px);
@@ -1987,23 +1993,24 @@ li.oc-block--slider:has(.oc-shelf-load--viewed[data-oc-shelf]) { display: none; 
 .ocb-pick.is-on .ocb-pick__back { opacity: 1; }
 .ocb-pick.is-on .ocb-pick__box { opacity: 1; transform: none; }
 
-.ocb-pick__x {
+.ocb-pick .ocb-pick__x {
 	position: absolute;
-	inset-block-start: 10px;
-	inset-inline-end: 10px;
+	inset-block-start: 12px;
+	inset-inline-end: 12px;
 	display: grid;
 	place-items: center;
-	inline-size: 34px;
-	block-size: 34px;
+	inline-size: 36px;
+	block-size: 36px;
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
-	background: none;
-	color: inherit;
+	background: #f2f2f2;
+	color: #111;
 	cursor: pointer;
 }
 
-.ocb-pick__x:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.ocb-pick .ocb-pick__x:hover { background: #e6e6e6; }
+.ocb-pick .ocb-pick__x svg { display: block; stroke: currentColor; }
 
 .ocb-pick__head { display: flex; gap: 12px; align-items: center; padding-inline-end: 34px; }
 .ocb-pick__img { flex: 0 0 64px; inline-size: 64px; block-size: 80px; object-fit: cover; border-radius: 6px; background: color-mix(in srgb, currentColor 6%, transparent); }
@@ -2011,35 +2018,43 @@ li.oc-block--slider:has(.oc-shelf-load--viewed[data-oc-shelf]) { display: none; 
 .ocb-pick__head b { display: block; font-weight: 600; line-height: 1.35; }
 .ocb-pick__price { display: block; margin-block-start: 4px; font-size: .92em; }
 
-.ocb-pick__lbl { margin-block-end: 8px; font-size: .9em; font-weight: 600; }
-.ocb-pick__opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ocb-pick__lbl { margin-block-end: 10px; font-size: 14px; font-weight: 600; }
+.ocb-pick__opts { display: flex; flex-wrap: wrap; gap: 6px; }
 
-.ocb-pick__opt {
-	min-inline-size: 46px;
-	min-block-size: 42px;
-	padding: 0 12px;
-	border: 1.5px solid color-mix(in srgb, currentColor 22%, transparent);
-	border-radius: var(--oc-cta-r, 8px);
-	background: transparent;
-	color: inherit;
+/* A size is a pill, the way a shop's catalogue quick-add draws it: words
+   on white, dark when chosen or under the pointer, pale and struck
+   through once it has sold out. */
+.ocb-pick .ocb-pick__opt {
+	min-inline-size: 44px;
+	min-block-size: 40px;
+	margin: 0;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 30px;
+	background: #fff;
+	color: #111;
 	font: inherit;
-	font-size: .92em;
+	font-size: 15px;
+	line-height: 1;
+	box-shadow: inset 0 0 0 1px #e4e4e4;
 	cursor: pointer;
-	transition: border-color .15s ease, background-color .15s ease;
+	transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
 
-.ocb-pick__opt:hover:not([disabled]) { border-color: currentColor; }
-.ocb-pick__opt.is-on { border-color: var(--oc-primary, currentColor); background: var(--oc-primary, #1c1c1c); color: #fff; }
+.ocb-pick .ocb-pick__opt:hover:not([disabled]),
+.ocb-pick .ocb-pick__opt.is-on { background: #2b2b2b; color: #fff; box-shadow: none; }
+
+.ocb-pick .ocb-pick__opt:focus-visible { outline: 2px solid #2b2b2b; outline-offset: 2px; }
 
 /* Sold out: still there, struck through, not to be chosen. */
-.ocb-pick__opt.is-out { opacity: .4; text-decoration: line-through; cursor: not-allowed; }
+.ocb-pick .ocb-pick__opt.is-out { background: #fff; color: #b5b5b5; box-shadow: none; text-decoration: line-through; cursor: not-allowed; }
 
 .ocb-pick__msg { margin: 0; min-block-size: 1.2em; font-size: .9em; }
 .ocb-pick__msg:empty { display: none; }
 .ocb-pick__msg.is-ok { color: #1a7a3c; font-weight: 600; }
 .ocb-pick__msg.is-bad { color: #b32d2e; }
 
-.ocb-pick__add { inline-size: 100%; min-block-size: 46px; border: 0; cursor: pointer; font: inherit; font-weight: 600; }
+.ocb-pick .ocb-pick__add { inline-size: 100%; min-block-size: 46px; border: 0; border-radius: 30px; background: #2b2b2b; color: #fff; cursor: pointer; font: inherit; font-weight: 600; }
 .ocb-pick__add[disabled] { opacity: .45; cursor: default; }
 .ocb-pick__add[hidden] { display: none; }
 .ocb-pick__more { justify-self: center; font-size: .88em; color: inherit; opacity: .7; }
@@ -2052,7 +2067,7 @@ li.oc-block--slider:has(.oc-shelf-load--viewed[data-oc-shelf]) { display: none; 
 /* Phones: a sheet from the bottom, thumb-reach. */
 @media (max-width: 782px) {
 	.ocb-pick { place-items: end stretch; padding: 0; }
-	.ocb-pick__box { inline-size: 100%; border-radius: 16px 16px 0 0; padding-block-end: max(18px, env(safe-area-inset-bottom)); transform: translateY(24px); }
+	.ocb-pick__box { inline-size: 100%; border-radius: 24px 24px 0 0; padding-block-end: max(18px, env(safe-area-inset-bottom)); transform: translateY(24px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

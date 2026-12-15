@@ -10,6 +10,7 @@
  *   oc_blocks_pick      the product's options and which of them can be bought, now
  *   oc_blocks_pick_add  one variation into the cart; answers with the cart's
  *                       fragments, as WooCommerce's own add does
+ *   oc_blocks_pick_counts how much of each of the given products the cart holds
  *
  * @package OC_Blocks
  */
@@ -31,6 +32,30 @@ final class Pick {
 	public function register(): void {
 		add_action( 'wc_ajax_oc_blocks_pick', array( $this, 'options' ) );
 		add_action( 'wc_ajax_oc_blocks_pick_add', array( $this, 'add' ) );
+		add_action( 'wc_ajax_oc_blocks_pick_counts', array( $this, 'counts' ) );
+	}
+
+	/**
+	 * How much of each of these products the cart holds now — the counts on
+	 * Shop the Look's cards, set from the cart itself after anything changes
+	 * it (a remove in the mini cart included), not added up in the page.
+	 */
+	public function counts(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- the visitor's own cart, read only.
+		$ids = isset( $_POST['ids'] ) ? array_slice( array_filter( array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_POST['ids'] ) ) ) ) ), 0, 60 ) : array();
+		$out = array_fill_keys( array_map( 'strval', $ids ), 0 );
+
+		if ( function_exists( 'WC' ) && WC()->cart ) {
+			foreach ( WC()->cart->get_cart() as $item ) {
+				$id = (string) absint( $item['product_id'] ?? 0 );
+
+				if ( isset( $out[ $id ] ) ) {
+					$out[ $id ] += (float) ( $item['quantity'] ?? 0 );
+				}
+			}
+		}
+
+		wp_send_json_success( array( 'counts' => $out ) );
 	}
 
 	/**

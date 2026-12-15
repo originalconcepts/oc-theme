@@ -1711,9 +1711,77 @@
 			}
 		} );
 
+		// The counts as the cart really holds them, asked of the shop: after a
+		// product leaves the cart (the mini cart's own remove), after its
+		// quantity changes, after any refresh of the cart's fragments — and
+		// on arriving with something already in the cart. A count that only
+		// ever went up stayed up until the page was reloaded.
+		var syncTimer = null;
+
+		function sync() {
+			var O = window.OCB || {};
+			var ids = [];
+
+			if ( ! O.wc ) {
+				return;
+			}
+
+			look.querySelectorAll( '.ocb-look__cadd[data-product_id]' ).forEach( function ( b ) {
+				var id = b.getAttribute( 'data-product_id' );
+
+				if ( id && ids.indexOf( id ) < 0 ) {
+					ids.push( id );
+				}
+			} );
+
+			if ( ! ids.length ) {
+				return;
+			}
+
+			var body = new FormData();
+
+			body.append( 'ids', ids.join( ',' ) );
+
+			fetch( O.wc.replace( '%%endpoint%%', 'oc_blocks_pick_counts' ), { method: 'POST', body: body, credentials: 'same-origin' } )
+				.then( function ( r ) {
+					return r.json();
+				} )
+				.then( function ( r ) {
+					var counts = ( r && r.success && r.data && r.data.counts ) || null;
+
+					if ( ! counts ) {
+						return;
+					}
+
+					look.querySelectorAll( '.ocb-look__cadd[data-product_id]' ).forEach( function ( b ) {
+						var n = b.querySelector( '.ocb-look__cadd-n' );
+						var q = Number( counts[ b.getAttribute( 'data-product_id' ) ] || 0 );
+
+						if ( n ) {
+							n.textContent = String( q >= 1 ? Math.round( q ) : ( q > 0 ? 1 : 0 ) );
+							n.hidden = q <= 0;
+						}
+					} );
+				} )
+				.catch( function () {} );
+		}
+
+		function syncSoon() {
+			clearTimeout( syncTimer );
+			syncTimer = setTimeout( sync, 250 );
+		}
+
+		if ( /(?:^|;\s*)woocommerce_items_in_cart=1/.test( document.cookie ) ) {
+			syncSoon();
+		}
+
 		if ( window.jQuery ) {
+			window.jQuery( document.body ).on( 'removed_from_cart wc_fragments_refreshed updated_wc_div updated_cart_totals wc_cart_emptied', syncSoon );
+
 			window.jQuery( document.body ).on( 'added_to_cart', function ( e2, fragments, hash, $button ) {
 				var b = $button && $button[ 0 ];
+
+				syncSoon();
 
 				if ( b && b.classList.contains( 'ocb-look__cadd' ) ) {
 					bump( b.getAttribute( 'data-product_id' ) || '' );
@@ -2016,6 +2084,11 @@
 
 			from = btn;
 			state = { btn: btn, chosen: {}, busy: false, d: null };
+
+			// Last in the page, so of everything at the top of the stacking
+			// scale (an accessibility button, a chat, a popup) it is the one
+			// on top.
+			document.body.appendChild( box );
 
 			var s = state;
 			var card = btn.closest( '.ocb-look__card' );
