@@ -318,7 +318,10 @@ final class Host {
 	private static function cart_total_html(): string {
 		$total = function_exists( 'WC' ) && WC()->cart && ! WC()->cart->is_empty() ? (string) WC()->cart->get_cart_subtotal() : '';
 
-		return '<span class="ocb-dz-cartbtn__t"' . ( '' === $total ? ' hidden' : '' ) . '>' . wp_kses_post( $total ) . '</span>';
+		// Isolated the way WooCommerce wraps its own prices (wc_price's <bdi>):
+		// on a right-to-left page the subtotal, which comes without it, put a
+		// "left, with a space" symbol on the right of the number.
+		return '<span class="ocb-dz-cartbtn__t"' . ( '' === $total ? ' hidden' : '' ) . '>' . ( '' === $total ? '' : '<bdi>' . wp_kses_post( $total ) . '</bdi>' ) . '</span>';
 	}
 
 	/**
