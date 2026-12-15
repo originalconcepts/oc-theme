@@ -6,7 +6,7 @@
  */
 
 return array(
-	'version' => '0.3.476',
+	'version' => '0.3.477',
 	'size'    => 561884,
 	'chunks'  => array( 'blog', 'checkout', 'filters', 'wishlist' ),
 );
